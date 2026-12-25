@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0d16">
+<title>Pulse · Live activity</title>
+<link rel="preload" as="image" href="studio.png">
+<style>
+:root{
+ color-scheme:dark;
+ --bg:#0e0d16; --surface:#191822; --hover:#252331; --line:#302e3e;
+ --text:#f7f5ff; --mid:#ddd9ec; --quiet:#aaa6be; --accent:#c5b1ff;
+ --control:#c5afff; --ink:#201536; --shadow:#09071133;
+ --violet:#ba9bff; --mint:#64e0bc; --amber:#ffb275; --blue:#80b9ff;
+ --pink:#fa91ac; --cyan:#6fcfe9; --lilac:#e983fd; --grey:#b8b5c6;
+ --mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+}
+:root.light{
+ color-scheme:light;
+ --bg:#f4f2fb; --surface:#fff; --hover:#f1edf9; --line:#e2dfed;
+ --text:#221f30; --mid:#3e384c; --quiet:#665f79; --accent:#6540b2;
+ --control:#643cb7; --ink:white; --shadow:#3e27680a;
+ --violet:#8451dc; --mint:#008167; --amber:#bc5c14; --blue:#336ed2;
+ --pink:#c63878; --cyan:#147d9c; --lilac:#ac37b2; --grey:#6d687e;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+ margin:0;min-height:100vh;color:var(--text);letter-spacing:-.012em;
+ background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--violet) 9%,transparent),transparent 66%),var(--bg);
+ font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif
+}
+main,nav{max-width:1152px;width:91%;margin:auto}
+nav,.row,button,.brand,.meta,footer,.range,#clock,.meta span,#flag,.now{display:flex;align-items:center;gap:10px}
+nav{height:84px}
+.brand{gap:10px;font-size:28px;font-weight:750;letter-spacing:-1.5px;text-decoration:none;color:var(--text)}
+.brand svg{color:var(--accent);width:33px;height:36px;stroke-width:4.2}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}
+button,input,select{font:inherit;letter-spacing:inherit;border-radius:11px;border:1px solid var(--line);background:var(--surface);color:inherit;padding:0 17px;height:42px}
+button{cursor:pointer;font-size:14px;font-weight:600;justify-content:center;transition:background .18s,transform .18s,border-color .18s}
+button:hover{background:var(--hover);border-color:var(--quiet)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.primary{background:var(--control);color:var(--ink);border-color:transparent;box-shadow:inset 0 1px #ffffff32}
+.primary:hover{background:color-mix(in srgb,var(--control) 91%,white);border-color:transparent}
+.right{margin-left:auto}
+.plain{border:0;background:transparent;color:var(--accent);height:auto;padding:6px 8px;font-size:13px;gap:6px}
+#theme{color:var(--mid);width:42px;height:42px;padding:0}
+#theme svg{width:21px;height:21px}
+#open-profile{color:var(--mid);background:transparent}
+#open-profile:hover{background:var(--hover)}
+#new-profile svg{width:17px}
+.hero{
+ position:relative;isolation:isolate;display:flex;align-items:center;overflow:hidden;
+ border-radius:22px;width:100%;aspect-ratio:3;min-height:320px;padding:36px 4.5%;
+ color:white;background:#1c1029 url('studio.png') center / cover no-repeat;
+ box-shadow:inset 0 0 0 1px #ffffff1a,0 12px 48px var(--shadow)
+}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#100921d6 0%,#140a2588 27%,transparent 57%);z-index:-1}
+.status{width:46%;min-width:0;container-type:inline-size}
+#flag{display:inline-flex;font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:30px;border:1px solid #ffffff29;background:#251836ad;color:#fbf9ff;backdrop-filter:blur(8px)}
+#flag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dot,#ccc);box-shadow:0 0 0 4px color-mix(in srgb,var(--dot,#ccc) 12%,transparent)}
+.who{font-size:clamp(18px,1.7vw,22px);letter-spacing:-.025em;font-weight:500;line-height:1.25;margin:28px 0 14px;color:#e5dbf1;overflow-wrap:anywhere}
+.headline{--unit:min(clamp(5px,.62vw,7.5px),93cqw / var(--units,46));display:flex;align-items:flex-start;gap:2%;position:relative;filter:drop-shadow(0 5px 0 #8858c755)}
+h1{font-size:clamp(46px,6vw,78px);line-height:1;letter-spacing:-.045em;margin:0}
+.headline.pixel h1{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#lettering{image-rendering:pixelated;width:auto;height:calc(var(--unit) * 12)}
+.headline:has(.live):after{content:"";align-self:flex-start;width:calc(var(--unit) * 5);height:var(--unit);margin-top:calc(var(--unit) * 9);background:#cba9ff;animation:blink 1.5s steps(1) infinite}
+@keyframes blink{0%,70%{opacity:1}71%,100%{opacity:.28}}
+.meta{margin-top:16px;font-size:14px;font-weight:500;gap:16px;color:#ede6fa;font-variant-numeric:tabular-nums}
+.meta span{gap:8px}
+.meta span+span:before{content:"";height:14px;border-left:1px solid #ffffff4d;margin-right:8px}
+.meta svg{color:#d2beff}
+.timer{font:500 16px var(--mono);letter-spacing:.02em}
+#clock{position:absolute;bottom:22px;right:24px;color:#fbf8ff;gap:8px;background:#150d26b5;backdrop-filter:blur(10px);border:1px solid #ffffff29;border-radius:10px;padding:8px 12px;font:13px var(--mono)}
+#clock svg{width:15px;height:15px}
+#sky{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#sky i{position:absolute;width:3px;height:3px;background:#ffe6ac;box-shadow:0 0 6px #ffad47;animation:drift 7s steps(28) infinite;opacity:0}
+#sky i:nth-child(4n){box-shadow:0 -3px #ffe6ac,0 3px #ffe6ac,3px 0 #ffe6ac,-3px 0 #ffe6ac}
+@keyframes drift{0%{opacity:0;transform:translateY(20px)}40%{opacity:.9}100%{opacity:0;transform:translate(13px,-38px)}}
+.grid{display:grid;grid-template-columns:1fr 1.06fr;gap:20px;margin:20px 0 16px;align-items:start}
+article,dialog{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:24px 26px;box-shadow:0 6px 20px var(--shadow)}
+article{min-width:0}
+h2{font-size:20px;letter-spacing:-.035em;line-height:30px;margin:0;font-weight:650}
+small,footer{color:var(--quiet);font-size:13px}
+.range{gap:7px}
+.range svg,#more svg{width:16px;height:16px}
+#more{margin-right:-6px}
+.filter{margin-top:10px;display:flex;align-items:center;gap:6px}
+#clear-filter{color:var(--accent);height:34px;font-size:13px;padding:0 10px;background:var(--hover)}
+#clear-filter:after{content:"×";font-size:17px}
+#chart:has(#legend[hidden]) .ring{margin:auto}
+.list,.chart{margin-top:15px;min-height:244px}
+.entry{display:grid;align-items:center;grid-template-columns:minmax(124px,1fr) 1.4fr minmax(64px,auto);gap:8px;height:61px;font-weight:550}
+.entry+.entry{border-top:1px solid var(--line)}
+.entry .row{gap:12px}
+.entry small,.entry b,.legend b,.legend small{font-variant-numeric:tabular-nums;white-space:nowrap}
+.entry small{justify-self:center;font-weight:400}
+.entry b,.legend b{font-size:14px;font-weight:600;justify-self:end}
+.now{color:var(--mint);gap:9px}
+.equalizer{display:flex;align-items:center;height:16px;gap:2px}
+.equalizer i{width:2px;height:50%;border-radius:1px;background:currentColor;animation:wave 1s ease-in-out infinite alternate}
+.equalizer i:nth-child(2){height:94%;animation-delay:-.7s}
+.equalizer i:nth-child(3){height:70%;animation-delay:-.4s}
+.equalizer i:nth-child(4){height:36%;animation-delay:-.2s}
+@keyframes wave{to{transform:scaleY(.35)}}
+.icon{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;color:var(--cat);background:color-mix(in srgb,var(--cat) 12%,transparent)}
+.icon svg{width:19px;height:19px}
+.chart{display:flex;align-items:center;gap:5%}
+.ring{position:relative;width:43%;aspect-ratio:1;display:grid;place-items:center;flex-shrink:0}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:10}
+.ring circle{stroke-linecap:butt;transition:opacity .2s}
+.ring .track{stroke:var(--line)}
+.ring div{display:flex;align-items:center;flex-direction:column;gap:3px;text-align:center}
+.ring b{font-size:clamp(20px,2.24vw,30px);letter-spacing:-.045em;font-weight:650;line-height:1.28}
+.legend{flex:1;min-width:0}
+.legend button{background:transparent;border:1px solid transparent;width:100%;display:grid;grid-template-columns:auto 1fr auto minmax(56px,auto);justify-items:start;gap:9px;color:var(--mid);font-size:14px;font-weight:500;height:46px;padding:0 8px}
+.legend button:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--hover)}
+.legend button[aria-pressed=true]{border-color:var(--cat)}
+.legend i{width:9px;height:9px;border-radius:3px;background:var(--cat)}
+.legend b{color:var(--text)}
+.legend small{font-size:12px}
+footer{padding:0 4px 22px;min-height:50px}
+#ai{font-size:14px;gap:8px}
+#note{margin:0 0 22px;line-height:1.6;overflow-wrap:anywhere}
+#note:empty,#msg:empty,#setup-msg:empty{display:none}
+.empty{color:var(--quiet);line-height:1.6;margin:auto;text-align:center;max-width:28ch}
+.list:has(.empty){display:grid;place-items:center}
+dialog{width:min(442px,94%);color:inherit;padding:29px;box-shadow:0 20px 75px #0004}
+dialog[open]{animation:appear .18s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(6px)}}
+dialog::backdrop{background:#080611a8;backdrop-filter:blur(7px)}
+dialog .row{align-items:flex-start}
+dialog h2{font-size:23px}
+dialog p{line-height:1.55;color:var(--quiet);margin:12px 0 22px}
+dialog .primary{width:100%;height:46px}
+label{display:block;font-size:14px;font-weight:550}
+input,select{width:100%;margin:7px 0 18px;display:block;height:46px;background:var(--bg);font-size:16px;font-weight:400}
+input::placeholder{opacity:1;color:var(--quiet)}
+#msg,#setup-msg{color:var(--accent);margin-bottom:0}
+.copy-row{display:flex;align-items:center;gap:8px;margin:7px 0 18px}
+.copy-row input{margin:0;min-width:0;font:13px var(--mono)}
+.copy-row button{flex-shrink:0}
+.setup-warning{border-left:3px solid var(--amber);padding:2px 0 2px 14px;color:var(--mid);font-size:13px}
+@media(max-width:1100px){
+ .grid{gap:16px;margin-top:16px}
+ article{padding:21px}
+ .chart{gap:4%}
+ .entry{grid-template-columns:1fr auto auto;gap:14px}
+ .entry b{min-width:48px;text-align:right}
+ .entry .row{gap:8px}
+ .entry small{font-size:12px}
+ .legend button{gap:6px;padding:0 4px}
+ .legend button small{display:none}
+ .legend button{grid-template-columns:auto 1fr auto}
+}
+@media(max-width:930px){
+ .grid{grid-template-columns:1fr}
+ nav{height:77px}
+ article{padding:23px 26px}
+ .chart{justify-content:center;gap:10%;min-height:210px;margin:20px 0 3px}
+ .ring{max-width:206px}
+ .ring b{font-size:26px}
+ .legend{max-width:300px}
+ .legend button{font-size:15px;gap:10px;grid-template-columns:auto 1fr auto minmax(56px,auto)}
+ .legend button small{display:block}
+ .entry{grid-template-columns:1fr 1.25fr .6fr}
+ .entry small{font-size:14px}
+ .entry .row{gap:13px}
+ .hero{background-position:62% center}
+ .hero:before{background:linear-gradient(90deg,#130d25fa,#130d25aa 29%,transparent 70%)}
+ .status{width:55%}
+}
+@media(max-width:680px){
+ nav{height:70px;gap:5px}
+ button{height:38px;padding:0 11px;gap:6px;font-size:13px;border-radius:10px}
+ .brand{font-size:23px;gap:6px}
+ .brand svg{width:27px}
+ #theme,#share{width:36px;height:38px;padding:0}
+ #share span,#new-profile svg,#open-profile span{display:none}
+ .hero{aspect-ratio:auto;min-height:clamp(354px,89vw,440px);align-items:flex-end;padding:clamp(20px,6vw,32px);border-radius:19px;background-size:auto 71%;background-position:83% top;background-color:#190e23}
+ .hero:before{background:linear-gradient(0deg,#160d22 0%,#160d22 29%,#160d2299 45%,transparent 68%)}
+ .status{width:100%;padding-top:154px}
+ .headline{--unit:min(6px,96cqw / var(--units,46))}
+ #flag,#clock{position:absolute;top:15px;bottom:auto;background:#160e28bc;font-size:11px;gap:7px;padding:7px 9px}
+ #flag{left:15px;letter-spacing:.025em}
+ #clock{right:15px}
+ .who{font-size:18px;margin:0 0 12px}
+ .meta{font-size:13px;gap:12px;margin-top:14px}
+ .timer{font-size:15px}
+ .meta span+span:before{margin-right:3px}
+ .grid{gap:14px;margin:14px 0}
+ article{padding:19px;border-radius:18px}
+ h2{font-size:18px}
+ .range{font-size:12px;gap:5px}
+ .chart{gap:5%;min-height:154px;margin:15px 0 0}
+ .ring b{font-size:clamp(17px,5.3vw,25px)}
+ .ring small{font-size:12px}
+ .legend button{height:39px;gap:7px;font-size:13px;grid-template-columns:auto 1fr auto}
+ .legend button small{display:none}
+ .legend i{width:8px;height:8px}
+ .legend b{font-size:13px}
+ .entry{grid-template-columns:1fr auto;gap:0 7px;height:66px}
+ .entry .row{align-self:end;position:relative;padding-left:48px}
+ .entry .icon{position:absolute;left:0;top:3px}
+ .entry small{grid-column:1;align-self:start;justify-self:start;margin-left:48px;font-size:12px}
+ .entry b{grid-row:1/3;grid-column:2}
+ .list{min-height:auto}
+ .list:has(.empty){min-height:100px}
+ footer{flex-direction:column-reverse;text-align:center;gap:7px;font-size:12px}
+ #ai{margin:auto}
+ dialog{padding:22px}
+ dialog h2{font-size:21px}
+}
+@media(max-width:385px){
+ .range svg{display:none}
+ article{padding:14px}
+ .legend button,.legend b{font-size:12px;gap:5px}
+ h2{font-size:16px}
+ .hero{padding:18px}
+ .chart{gap:4%}
+ .brand{font-size:20px;gap:4px}
+ .brand svg{width:23px}
+ nav button{font-size:12px;padding:0 8px}
+ #theme{width:30px}
+ #flag,#clock{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){*,*:after{animation:none!important;transition:none!important}}
+@media(forced-colors:active){.headline.pixel h1{position:static;clip-path:none;width:auto;height:auto;font-size:10vw}#lettering{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <nav>
+  <a class="brand" href="./" aria-label="Pulse home"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16v5m7-12v18M18 4v28m8-21v15m7-11v6"/></svg>Pulse</a>
+  <button id="theme" class="right plain" aria-label="Switch theme"></button>
+  <div id="profile-actions" hidden><button id="open-profile" title="Open with pairing key">Open profile</button></div>
+  <button id="share" aria-label="Share page" hidden><span>Share</span></button>
+  <button class="primary" id="edit" hidden>Set status</button>
+  <button class="primary" id="new-profile">Create profile</button>
+ </nav>
+</header>
+<main>
+ <section class="hero" aria-label="Current activity">
+  <div id="sky" aria-hidden="true"></div>
+  <div class="status">
+   <div id="flag">Connecting</div>
+   <div class="who" id="who">Your status</div>
+   <div class="headline">
+    <h1 id="title" aria-live="polite">Offline</h1>
+    <canvas id="lettering" aria-hidden="true" hidden></canvas>
+   </div>
+   <div class="meta" id="meta"></div>
+  </div>
+  <div id="clock" hidden></div>
+ </section>
+ <div class="grid">
+  <article>
+   <div class="row"><h2>Activity breakdown</h2><small class="range right">Last 24 hours</small></div>
+   <div id="chart" class="chart">
+    <div class="ring">
+     <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="44"/>
+      <g id="arcs"></g>
+      <circle cx="50" cy="50" r="44" pathLength="100" stroke="var(--surface)" stroke-width="11" stroke-dasharray=".23 .77"/>
+     </svg>
+     <div><b id="ring-value">0s</b><small id="ring-label">Time tracked</small></div>
+    </div>
+    <div class="legend" id="legend" role="group" aria-label="Filter recent activity by category" hidden></div>
+    <p class="empty" id="empty-chart" hidden>Your first session will appear here.</p>
+   </div>
+  </article>
+  <article>
+   <div class="row"><h2>Recent activity</h2><button class="plain right" id="more" aria-controls="list" hidden>View all</button></div>
+   <div id="filter" class="filter" hidden><button id="clear-filter" title="Show all categories"></button></div>
+   <div class="list" id="list"></div>
+  </article>
+ </div>
+ <footer><span id="info"></span><button class="plain right" id="ai">AI summary</button></footer>
+ <p id="note" role="status"></p>
+ <dialog id="panel" aria-labelledby="dialog-title">
+  <div class="row"><h2 id="dialog-title">Set your status</h2><button class="right plain" id="close">Close</button></div>
+  <p>Set a status for 30 minutes. Choose Resume to return to Windows tracking.</p>
+  <label>Activity<select id="choice"></select></label>
+  <label>Owner pairing key<input id="key" type="password" placeholder="Your private pairing key"></label>
+  <button id="save" class="primary">Update status</button>
+  <p id="msg" role="alert"></p>
+ </dialog>
+ <dialog id="setup" aria-labelledby="setup-title">
+  <div class="row"><h2 id="setup-title">Create your profile</h2><button class="right plain" id="setup-close">Close</button></div>
+  <div id="setup-create">
+   <p>Choose a display name. Anyone with your link can see your activity and recent history.</p>
+   <label>Display name<input id="display-name" maxlength="40" placeholder="e.g. Shahan" autocomplete="nickname"></label>
+   <button class="primary" id="create">Create profile</button>
+  </div>
+  <div id="setup-pair" hidden>
+   <p>Enter your private pairing key to open your existing profile.</p>
+   <label>Pairing key<input id="pair-key" type="password" autocomplete="off" placeholder="pulse_..."></label>
+   <button class="primary" id="pair">Open profile</button>
+  </div>
+  <div id="setup-done" hidden>
+   <p>Your profile is ready. Share the link with people you want to see your activity.</p>
+   <label>Public status link</label>
+   <div class="copy-row"><input id="public-link" readonly aria-label="Public status link"><button id="copy-link">Copy</button></div>
+   <label>Private pairing key</label>
+   <div class="copy-row"><input id="issued-key" readonly aria-label="Private pairing key"><button id="copy-key">Copy</button></div>
+   <p class="setup-warning">Save this key now. It is the only credential that can change your status and cannot be recovered. Enter it in your Windows tracker. Keep it private.</p>
+   <button class="primary" id="open-created">Open my profile</button>
+  </div>
+  <p id="setup-msg" role="status"></p>
+ </dialog>
+</main>
+<script>
+const $=s=>document.getElementById(s)
+const paths={
+ link:'M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+ edit:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',
+ Coding:'M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+ Studying:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ Browsing:'M2 12h20M12 2a10 10 0 1 1-.01 0M12 2q-9 10 0 20 9-10 0-20',
+ Designing:'M3 20L7 9l12-6 2 2-6 12zM3 20l8-8',
+ Away:'M3 7h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M7 2v2m5-2v2',
+ Gaming:'M7 6h10q3 0 4 5l1 6q0 5-6-1H8q-6 6-6 1l1-6q1-5 4-5 M6 11h4M8 9v4m7-1h.1m2-2h.1',
+ Meeting:'M3 5h13v14H3z M16 10l6-4v12l-6-4',
+ time:'M12 2a10 10 0 1 1-.01 0M12 6v6l4 2',
+ pc:'M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 17v4m-4 0h8',
+ ai:'M10 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M19 2v6m-3-3h6',
+ moon:'M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z',
+ sun:'M12 7a5 5 0 1 1-.01 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+ next:'M4 12h16m-6-6 6 6-6 6',up:'M6 15l6-6 6 6',
+ calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18'
+}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(paths[k]||paths.pc)+'"/></svg>'
+for(const [id,k] of [['share','link'],['edit','edit'],['ai','ai']])$(id).insertAdjacentHTML('afterbegin',icon(k))
+document.querySelector('.range').insertAdjacentHTML('afterbegin',icon('calendar'))
+$('new-profile').insertAdjacentHTML('beforeend',icon('next'))
+function setTheme(light){
+ document.documentElement.classList.toggle('light',light)
+ $('theme').innerHTML=icon(light?'moon':'sun')
+ $('theme').title='Switch to '+(light?'dark':'light')+' theme'
+ $('theme').setAttribute('aria-label',$('theme').title)
+ document.querySelector('meta[name="theme-color"]').content=light?'#f4f2fb':'#0e0d16'
+}
+let lightMode=false
+try{lightMode=localStorage.getItem('pulse-light')==='yes'}catch{}
+setTheme(lightMode)
+$('theme').onclick=()=>{
+ setTheme(lightMode=!lightMode)
+ try{localStorage.setItem('pulse-light',lightMode?'yes':'no')}catch{}
+}
+const colors={Coding:'violet',Studying:'mint',Browsing:'amber',Designing:'pink',Meeting:'cyan',Gaming:'lilac',Other:'grey',Away:'blue'}
+for(const k of [...Object.keys(colors),'Resume'])$('choice').add(new Option(k,k))
+const standalone=location.protocol==='file:'
+let profileId=standalone?null:new URL(location.href).searchParams.get('u')
+let connection=null, retryTimer=null, created=null
+let isDemo=!profileId
+function profileLink(id){
+ const url=new URL(location.href)
+ url.search='';url.hash='';url.searchParams.set('u',id)
+ return url.href
+}
+function controls(){
+ $('new-profile').hidden=standalone||!!profileId
+ $('profile-actions').hidden=standalone||!!profileId
+ $('edit').hidden=!standalone&&!profileId
+ $('share').hidden=!profileId
+ $('ai').hidden=!profileId&&!standalone
+}
+let expanded=false,state,connected=false
+const start=Date.now()/1000
+const dur=s=>s<60?Math.floor(s)+'s':(s>=3600?Math.floor(s/3600)+'h ':'')+Math.floor(s/60%60)+'m'
+const clockFormat=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})
+const time=t=>clockFormat.format(t*1000)
+// Each pair is one row of pixels, aligned to the left of an 8-bit grid.
+// Keep a real heading for screen readers, forced colors and the text fallback.
+const glyphs={
+ C:'3e7fe3c0c0c0c0e37f3e',S:'7effc3c07e3f03c3ff7e',B:'fcfec3c3fefec3c3fefc',
+ D:'f8fccec7c3c3c7cefcf8',M:'c3e7ffffdbdbc3c3c3c3',G:'3e7fe3c0cfcfc3e37f3e',
+ O:'3c7ee7c3c3c3c3e77e3c',A:'183c66c3c3ffffc3c3c3',
+ a:'00000078fc0c7cccc47c',d:'0c0c0c7cfcccccccfc7c',
+ e:'00000078ccfcfcc0fc78',f:'1c3c30fcfc3030303030',g:'0000007cfcccccfc7c0cf878',
+ h:'c0c0c0f8fccccccccccc',i:'c0c000c0c0c0c0c0c0c0',l:'c0c0c0c0c0c0c0c0c0c0',
+ m:'000000feffdbdbdbc3c3',n:'000000f8fccccccccccc',o:'00000078fcccccccfc78',
+ r:'000000dcfcc0c0c0c0c0',s:'0000007cfcc0780cfcf8',
+ t:'003030fcfc3030303c1c',u:'000000ccccccccccfc7c',w:'000000c3c3dbdbdbff7e',
+ y:'000000ccccccccfc7c0cf878'
+}
+function setTitle(title){
+ const canvas=$('lettering')
+ if($('title').textContent===title&&!canvas.hidden)return
+ $('title').textContent=title
+ const letters=Array.from(title,c=>glyphs[c])
+ const container=canvas.parentElement
+ const ctx=canvas.getContext('2d')
+ const pixel=!!ctx&&letters.every(Boolean)
+ container.classList.toggle('pixel',pixel)
+ canvas.hidden=!pixel
+ if(!pixel)return
+ const masks=letters.map(value=>value.match(/../g).map(row=>parseInt(row,16)))
+ const widths=masks.map(rows=>{
+  const used=rows.reduce((mask,row)=>mask|row,0)
+  return 8-Math.log2(used & -used)
+ })
+ canvas.width=widths.reduce((sum,w)=>sum+w+1,0)-1
+ canvas.height=12
+ container.style.setProperty('--units',canvas.width+6)
+ ctx.fillStyle='white'
+ let x=0
+ masks.forEach((rows,i)=>{
+  rows.forEach((row,y)=>{
+   for(let bit=0;bit<8;bit++)if(row&(128>>bit))ctx.fillRect(x+bit,y,1,1)
+  })
+  x+=widths[i]+1
+ })
+}
+for(let i=0;i<24;i++){
+ const spark=document.createElement('i')
+ spark.style.cssText='left:'+(29+i*17%69)+'%;top:'+(10+i*23%77)+'%;animation-delay:-'+(i*1.17)+'s;animation-duration:'+(6+i%6)+'s'
+ $('sky').append(spark)
+}
+const elapsed=seconds=>[Math.floor(seconds/3600),Math.floor(seconds/60)%60,Math.floor(seconds)%60].map(n=>String(n).padStart(2,'0')).join(':')
+let selected='',preview='',breakdown=[],tracked=0
+function highlight(){
+ const key=preview||selected
+ const item=breakdown.find(([category])=>category===key)
+ $('ring-value').textContent=dur(item?item[1]:tracked)
+ $('ring-label').textContent=item?key+' · '+Math.round(item[1]/(tracked||1)*100)+'%':'Time tracked'
+ for(const arc of $('arcs').children)arc.style.opacity=!key||key===arc.dataset.category?'1':'.2'
+ for(const button of $('legend').children)button.setAttribute('aria-pressed',String(selected===button.dataset.category))
+}
+function drawChart(rows,total){
+ const totals={}
+ for(const s of rows)totals[s.category]=(totals[s.category]||0)+s.d
+ // Keep controls mounted during live updates, including while tabbing through them.
+ const previous=breakdown.map(([k])=>k).join()
+ breakdown=Object.entries(totals).sort((a,b)=>b[1]-a[1])
+ tracked=total
+ if(!(selected in totals))selected=''
+ if(!(preview in totals))preview=''
+ if(previous!==breakdown.map(([k])=>k).join()){
+  const focus=document.activeElement
+  const buttons=breakdown.map(([key])=>{
+   const button=$('legend').querySelector('[data-category="'+key+'"]')||document.createElement('button')
+   if(!button.dataset.category){
+    button.dataset.category=key
+    button.style.setProperty('--cat','var(--'+colors[key]+')')
+    button.innerHTML='<i></i>'+key+'<small></small><b></b>'
+    button.title='Filter recent activity by '+key
+    button.onpointerenter=e=>{if(e.pointerType==='mouse'){preview=key;highlight()}}
+    button.onpointerleave=()=>{preview='';highlight()}
+    button.onclick=()=>{selected=selected===key?'':key;preview='';expanded=false;render()}
+   }
+   return button
+  })
+  $('legend').replaceChildren(...buttons)
+  if(buttons.includes(focus))focus.focus({preventScroll:true})
+ }
+ $('empty-chart').hidden=breakdown.length>0
+ $('legend').hidden=!breakdown.length
+ let offset=0,arcs=''
+ breakdown.forEach(([key,d],i)=>{
+  const percent=d/(total||1)*100
+  const button=$('legend').children[i]
+  button.querySelector('small').textContent=Math.round(percent)+'%'
+  button.querySelector('b').textContent=dur(d)
+  const gap=breakdown.length===1?0:Math.min(1.1,percent/3)
+  if(percent>0)arcs+='<circle data-category="'+key+'" cx="50" cy="50" r="44" pathLength="100" stroke="var(--'+colors[key]+')" stroke-dasharray="'+(percent-gap)+' 100" stroke-dashoffset="'+(-offset-gap/2)+'"/>'
+  offset+=percent
+ })
+ if($('arcs').innerHTML!==arcs)$('arcs').innerHTML=arcs
+ highlight()
+}
+$('clear-filter').onclick=()=>{selected='';expanded=false;render();$('legend').firstElementChild?.focus()}
+function render(){
+ if(!state)return
+ const demo=isDemo&&!state.records.length
+ const now=state.now+(Date.now()-state.at)/1000
+ const active=connected&&(demo||state.active&&(!state.expires||state.expires>now))
+ let rows=state.records.map(s=>({...s})).reverse()
+ if(demo){
+  let end=start
+  rows=['Coding','Studying','Browsing','Away','Coding','Studying','Browsing'].map((category,i)=>{
+   const s={category,end,start:end-[2543,3480,1080,720,5640,1620,1500][i],source:'Windows'}
+   end=s.start
+   return s
+  })
+ }
+ const first=rows[0]
+ if(active&&first)first.end=now
+ $('flag').textContent=!connected?'Disconnected':demo||standalone?'Demo preview':active?'Live now':'Offline'
+ $('flag').style.setProperty('--dot',active?'#66e4bf':'#bbb')
+ const title=active&&first?first.category:'Offline'
+ $('who').textContent=isDemo?'Current activity':(state.name||'Profile')+' is'
+ setTitle(title)
+ $('title').classList.toggle('live',active)
+ $('title').classList.toggle('long',title.length>7)
+ $('clock').hidden=false
+ $('clock').innerHTML=icon('Browsing')+time(now)+' IST'
+ $('meta').innerHTML=active&&first?'<span>'+icon(first.source==='Manual'?'edit':'pc')+first.source+'</span><span>'+icon('time')+'<span class="timer" aria-label="Elapsed time">'+elapsed(Math.max(0,now-first.start))+'</span></span>':'Waiting for a status update'
+ $('info').textContent=standalone?'Local preview · Try a different status above.':demo?'Create a profile to share your live status. No account needed.':state.manual?'Manual status · 30 minute override':'Public status · Times in IST'
+ let total=0
+ for(const s of rows){
+  s.d=Math.max(0,s.end-Math.max(s.start,now-86400))
+  total+=s.d
+ }
+ drawChart(rows,total)
+ const sessions=selected?rows.filter(s=>s.category===selected):rows
+ $('filter').hidden=!selected
+ $('clear-filter').textContent=selected
+ $('clear-filter').setAttribute('aria-label','Clear '+selected+' filter')
+ $('more').hidden=sessions.length<=4
+ $('more').setAttribute('aria-expanded',String(expanded))
+ $('more').innerHTML=expanded?'Show less'+icon('up'):'View all'+icon('next')
+  const entries=sessions.slice(0,expanded?sessions.length:4).map(session=>{
+  const {category:k,start,end,d}=session
+  const current=session===first&&active
+  const wave=current?'<span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':''
+  return '<div class="entry"><div class="row"><span class="icon" style="--cat:var(--'+colors[k]+')">'+icon(k)+'</span>'+k+'</div><small>'+time(start)+' – '+(current?'Now':time(end))+'</small><b'+(current?' class="now"':'')+'>'+wave+dur(d)+'</b></div>'
+ }).join('')||'<p class="empty">No activity yet. Connect your tracker or set a status to get started.</p>'
+ if($('list').innerHTML!==entries)$('list').innerHTML=entries
+}
+const apiOrigin = '__PULSE_API__'.startsWith('https://') ? '__PULSE_API__' : location.origin
+function connect(){
+ const id=profileId
+ if(!id)return
+ const ws=new WebSocket(apiOrigin.replace(/^http/,'ws')+'/live/'+encodeURIComponent(id))
+ connection=ws
+ let invalid=false
+ ws.onmessage=e=>{
+  if(ws!==connection)return
+  const data=JSON.parse(e.data)
+  if(data.error){
+   invalid=true
+   $('flag').textContent='Profile not found'
+   $('who').textContent='This link is unavailable'
+   setTitle('Offline')
+   $('meta').textContent='Check the link or return to Pulse home.'
+   $('edit').hidden=true;$('ai').hidden=true
+   return
+  }
+  connected=true;state={...data,at:Date.now()};render()
+ }
+ ws.onclose=()=>{
+  if(ws!==connection||invalid)return
+  connected=false;render()
+  if(!state)$('flag').textContent='Reconnecting'
+  retryTimer=setTimeout(connect,2000)
+ }
+}
+function activateProfile(id,key){
+ clearTimeout(retryTimer)
+ if(connection){const old=connection;connection=null;old.close()}
+ profileId=id;isDemo=false;connected=false;state=null;expanded=false
+ history.pushState(null,'',profileLink(id))
+ $('flag').textContent='Connecting'
+ $('who').textContent='Loading profile'
+ setTitle('Offline')
+ $('meta').textContent=''
+ selected='';preview='';drawChart([],0);$('list').innerHTML='';$('more').hidden=true;$('filter').hidden=true
+ $('clock').hidden=true;$('title').classList.remove('live');$('flag').style.removeProperty('--dot');$('note').textContent=''
+ $('key').value=key||''
+ controls()
+ connect()
+}
+window.addEventListener('popstate',()=>location.reload())
+controls()
+if(!profileId){
+ connected=true
+ state={records:[],at:Date.now(),now:start}
+ if(standalone){
+  $('key').parentElement.hidden=true
+  $('panel').querySelector('p').textContent='Try a category locally. Resume resets this preview. Start the server to share live updates.'
+ }
+ render()
+}else connect()
+setInterval(render,1000)
+$('more').onclick=()=>{expanded=!expanded;render()}
+$('close').onclick=()=>$('panel').close()
+$('edit').onclick=()=>{$('msg').textContent='';$('panel').showModal()}
+$('share').onclick=async()=>{
+ if(standalone){$('note').textContent='Start the server to share a link.';return}
+ try{
+  await navigator.clipboard.writeText(location.href)
+  $('note').textContent=location.hostname==='localhost'||location.hostname==='127.0.0.1'?'Local link copied. It works only on this computer.':'Link copied.'
+ }catch{$('note').textContent=location.href}
+}
+async function post(path,body){
+ const res=await fetch(apiOrigin+path,{method:'POST',headers:{Authorization:'Bearer '+$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({...body,id:profileId})})
+ if(!res.ok)throw Error(res.status===403?'Check your owner pairing key.':'Could not complete request. Check the server or model.')
+ return res.json()
+}
+$('save').onclick=async()=>{
+ const category=$('choice').value
+ if(standalone){
+  if(category==='Resume'){location.reload();return}
+  state={records:[{category,start:Date.now()/1000,source:'Preview'}],active:true,at:Date.now(),now:Date.now()/1000}
+  $('panel').close();render();return
+ }
+ try{await post('/status',{category});$('panel').close();$('note').textContent=''}catch(e){$('msg').textContent=e.message}
+}
+$('ai').onclick=async()=>{
+ const n=$('note')
+ if(!state?.ai)return n.textContent='To enable summaries, set AI_MODEL on the server and connect a model endpoint. Only category totals are sent.'
+ if(!state.records.length)return n.textContent='Connect a tracker or set your status first.'
+ if(!$('key').value){$('edit').click();$('msg').textContent='Enter your key, close this dialog and select AI summary again.';return}
+ $('ai').disabled=true;n.textContent='Summarizing…'
+ try{n.textContent=(await post('/insight',{})).text}catch(e){n.textContent=e.message}finally{$('ai').disabled=false}
+}
+function showSetup(mode){
+ if(created){
+  // Keep the one-time key visible until the owner opens the profile.
+  $('setup-done').hidden=false;$('setup-create').hidden=true;$('setup-pair').hidden=true
+  $('setup-title').textContent='Your profile is ready'
+ }else{
+  $('setup-create').hidden=mode!=='create';$('setup-pair').hidden=mode!=='pair'
+  $('setup-done').hidden=true
+  $('setup-title').textContent=mode==='create'?'Create your profile':'Open your profile'
+ }
+ $('setup-msg').textContent=''
+ $('setup').showModal()
+ if(!created)$(mode==='create'?'display-name':'pair-key').focus()
+}
+for(const [input,submit] of [['display-name','create'],['pair-key','pair'],['key','save']]){
+ $(input).onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$(submit).click()}
+}
+$('new-profile').onclick=()=>showSetup('create')
+$('open-profile').onclick=()=>showSetup('pair')
+$('setup-close').onclick=()=>$('setup').close()
+async function setupRequest(path,body,key){
+ const response=await fetch(apiOrigin+path,{method:'POST',headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify(body)})
+ const data=await response.json()
+ if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Check the details and try again.')
+ return data
+}
+$('create').onclick=async()=>{
+ const name=$('display-name').value.trim()
+ if(!name){$('setup-msg').textContent='Enter your display name.';return}
+ $('create').disabled=true
+ try{
+  created=await setupRequest('/profiles',{name})
+  $('public-link').value=profileLink(created.id)
+  $('issued-key').value=created.key
+  $('setup-create').hidden=true;$('setup-done').hidden=false
+  $('setup-title').textContent='Your profile is ready'
+  $('setup-msg').textContent=''
+ }catch(e){$('setup-msg').textContent=e.message}
+ finally{$('create').disabled=false}
+}
+$('pair').onclick=async()=>{
+ const key=$('pair-key').value.trim()
+ if(!key){$('setup-msg').textContent='Enter your pairing key.';return}
+ $('pair').disabled=true
+ try{
+  const result=await setupRequest('/pair',{},key)
+  $('pair-key').value=''
+  $('setup').close();activateProfile(result.id,key)
+ }catch(e){$('setup-msg').textContent=e.message}
+ finally{$('pair').disabled=false}
+}
+$('open-created').onclick=()=>{
+ const {id,key}=created
+ created=null
+ $('issued-key').value=''
+ $('setup').close()
+ activateProfile(id,key)
+}
+async function copyField(id){
+ try{await navigator.clipboard.writeText($(id).value);$('setup-msg').textContent='Copied.'}
+ catch{$(id).select();$('setup-msg').textContent='Select and copy the field manually.'}
+}
+$('copy-key').onclick=()=>copyField('issued-key')
+$('copy-link').onclick=()=>copyField('public-link')
+</script>
+</body>
+</html>
+
+
