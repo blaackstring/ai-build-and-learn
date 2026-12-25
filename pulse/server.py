@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -32,6 +33,9 @@ ai_times = {}
 def digest(key):
     return hashlib.sha256(key.encode()).hexdigest()
 
+def sign_id(secret, public_id):
+    return hmac.new(secret.encode(), public_id.encode(), hashlib.sha256).hexdigest()[:24]
+
 @contextmanager
 def database():
     with closing(sqlite3.connect(db_path, timeout=5)) as conn:
@@ -51,11 +55,15 @@ def init_db():
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)").fetchall()}
         if "music" not in cols:
             conn.execute("ALTER TABLE profiles ADD COLUMN music TEXT NOT NULL DEFAULT '{}'")
-        # Optional backward compatibility for existing deployments with PULSE_KEY.
+        # Seed persistent owner profile from environment variables (survives Render rebuilds with no external DB).
         legacy = os.getenv("PULSE_KEY")
         if legacy:
-            conn.execute("""INSERT INTO profiles(id,name,key_hash) VALUES('shahan','Shahan',?)
-                ON CONFLICT(id) DO UPDATE SET key_hash=excluded.key_hash""", (digest(legacy),))
+            legacy_id = os.getenv("PULSE_ID", "shahan").strip() or "shahan"
+            legacy_name = os.getenv("PULSE_NAME", "Shahan").strip() or "Shahan"
+            conn.execute("DELETE FROM profiles WHERE key_hash=? AND id!=?", (digest(legacy), legacy_id))
+            conn.execute("""INSERT INTO profiles(id,name,key_hash) VALUES(?,?,?)
+                ON CONFLICT(id) DO UPDATE SET name=excluded.name, key_hash=excluded.key_hash""",
+                (legacy_id, legacy_name, digest(legacy)))
 
 init_db()
 
@@ -79,7 +87,8 @@ async def create_profile(data: ProfileInput, request: HTTPRequest):
     if len(signup_times.get(ip, [])) >= 5:
         raise HTTPException(429, "Too many profiles created. Try again in a minute.")
     public_id = secrets.token_urlsafe(12)
-    token = "pulse_" + secrets.token_urlsafe(32)
+    secret = os.getenv("PULSE_SECRET", "")
+    token = f"pulse_{public_id}_{sign_id(secret, public_id)}" if secret else "pulse_" + secrets.token_urlsafe(32)
     with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] >= max_profiles:
@@ -97,7 +106,16 @@ def load_profile(public_id):
 def authorize(conn, value, expected=None):
     if not value.startswith("Bearer ") or len(value)>512:
         raise HTTPException(403, "Check your pairing key")
-    row = conn.execute("SELECT * FROM profiles WHERE key_hash=?", (digest(value[7:]),)).fetchone()
+    raw_token = value[7:]
+    row = conn.execute("SELECT * FROM profiles WHERE key_hash=?", (digest(raw_token),)).fetchone()
+    if not row:
+        secret = os.getenv("PULSE_SECRET", "")
+        if secret and raw_token.startswith("pulse_") and "_" in raw_token[6:]:
+            pid, _, sig = raw_token[6:].rpartition("_")
+            if len(pid) >= 8 and hmac.compare_digest(sig, sign_id(secret, pid)) and (expected is None or expected == pid):
+                restored_name = os.getenv("PULSE_NAME", "Shahan").strip() or "Shahan"
+                conn.execute("INSERT OR IGNORE INTO profiles(id,name,key_hash) VALUES(?,?,?)", (pid, restored_name, digest(raw_token)))
+                row = conn.execute("SELECT * FROM profiles WHERE id=?", (pid,)).fetchone()
     if not row or (expected is not None and expected != row["id"]):
         raise HTTPException(403, "Check your pairing key for this profile")
     return row

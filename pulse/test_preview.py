@@ -52,6 +52,17 @@ with TemporaryDirectory() as temp:
         assert not client.get("/profiles/"+a["id"]).json()["active"]
         server.init_db()
         assert client.post("/pair",headers=auth(a)).json()["id"] == a["id"]
+        # Verify zero-DB persistence across simulated Render rebuilds (PULSE_SECRET & PULSE_ID/PULSE_KEY).
+        with patch.dict(os.environ, {"PULSE_SECRET": "test-render-secret", "PULSE_NAME": "Shahan"}):
+            signed = create("Signed User")
+            with server.database() as db:
+                db.execute("DELETE FROM profiles WHERE id=?", (signed["id"],))
+            assert client.post("/pair", headers=auth(signed)).json()["id"] == signed["id"]
+            assert client.post("/status", headers=auth(signed), json={"category": "Coding", "auto": True}).is_success
+            assert client.get("/profiles/" + signed["id"]).json()["records"][0]["category"] == "Coding"
+        with patch.dict(os.environ, {"PULSE_KEY": "pulse_persistent_owner_key_123456", "PULSE_ID": "eSLe6dEwFMLNAQ8j", "PULSE_NAME": "Shahan"}):
+            server.init_db()
+            assert client.post("/pair", headers={"Authorization": "Bearer pulse_persistent_owner_key_123456"}).json()["id"] == "eSLe6dEwFMLNAQ8j"
 
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome")
