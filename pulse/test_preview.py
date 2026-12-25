@@ -136,7 +136,7 @@ with TemporaryDirectory() as temp:
             page.reload()
             page.wait_for_selector("#title:text-is('Watching')")
             assert not page.is_hidden("#music-banner")
-            assert page.inner_text("#music-ctx") in ("Standby","Tap to play","Chill synth","Playing preview")
+            assert page.inner_text("#music-ctx") in ("Standby","Tap to play","Tap anywhere to play","Chill synth","Playing preview")
             # Verify music search & category drawer works offline/mobile without overflow.
             page.click("#music-browse")
             page.wait_for_selector("#music-drawer:not([hidden])")

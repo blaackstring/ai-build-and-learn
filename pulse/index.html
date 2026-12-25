@@ -700,12 +700,21 @@ function activateProfile(id,key){
  controls()
  connect()
 }
+const defaultTrack={
+ id:'1880632234',
+ title:'Chalo Door Kahin',
+ artist:'Samar Jafri',
+ genre:'Pop',
+ art:'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/44/ef/74/44ef749b-5e0b-0893-20e9-6cb8f0ccf940/859719537440.jpg/100x100bb.jpg',
+ previewUrl:'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/46/48/5946484f-4df9-e3e4-8ce1-2709e677678b/mzaf_1615828008655222898.plus.aac.p.m4a'
+}
 const ambientTracks=[
  {id:'synth-0',title:'Midnight Coding · Lo-Fi',artist:'Pulse Focus',genre:'Focus Synth',notes:[220,261.63,329.63,392],bass:110,tempo:620},
  {id:'synth-1',title:'Deep Focus · Ambient',artist:'Pulse Focus',genre:'Focus Synth',notes:[196,246.94,293.66,369.99],bass:98,tempo:740},
  {id:'synth-2',title:'Night Drive · Chill Synth',artist:'Pulse Focus',genre:'Focus Synth',notes:[174.61,220,261.63,349.23],bass:87.31,tempo:560}
 ]
 const musicCategories=[
+ {id:'Samar Jafri',label:'Samar Jafri',query:'Samar Jafri Chalo Door Kahin'},
  {id:'Bollywood',label:'Bollywood',query:'Bollywood hits Arijit Singh'},
  {id:'Lo-Fi & Study',label:'Lo-Fi & Study',query:'lofi study beats chill'},
  {id:'Pop',label:'Pop Hits',query:'top pop hits The Weeknd'},
@@ -714,9 +723,9 @@ const musicCategories=[
  {id:'Focus Synth',label:'Focus Synth',query:''}
 ]
 let audioCtx=null,audioTimer=null,audioPlaying=false,trackIndex=0,stepIndex=0,pendingAutoplay=false
-let activeCat='Bollywood',musicList=[...ambientTracks],currentTrack=null,drawerOpen=false,searchLoading=false,searchError=''
+let activeCat='Samar Jafri',musicList=[defaultTrack,...ambientTracks],currentTrack=defaultTrack,drawerOpen=false,searchLoading=false,searchError=''
 const playerAudio=new Audio()
-playerAudio.crossOrigin='anonymous'
+playerAudio.preload='auto'
 function stopAudio(){
  clearInterval(audioTimer);audioTimer=null;audioPlaying=false
  playerAudio.pause()
@@ -872,8 +881,9 @@ function renderMusic(demo,active,first){
  const localActive=Boolean(audioPlaying&&currentTrack)
  const info=localActive
   ?{playing:true,source:currentTrack.genre||'Spotify',track:currentTrack.title+' — '+currentTrack.artist,art:currentTrack.art}
-  :demo?{playing:true,source:'Spotify',track:ambientTracks[trackIndex%ambientTracks.length].title}
-  :(isLive?liveMusic:{playing:false,source:'Spotify',track:'No live track · Search or play chill'})
+  :isLive?liveMusic
+  :demo?{playing:true,source:'Spotify',track:currentTrack.title+' — '+currentTrack.artist,art:currentTrack.art}
+  :{playing:false,source:currentTrack.genre||'Pop',track:currentTrack.title+' — '+currentTrack.artist,art:currentTrack.art}
  banner.hidden=false
  const src=info.source||'Spotify'
  banner.dataset.source=src
@@ -890,7 +900,7 @@ function renderMusic(demo,active,first){
   $('music-bar').style.removeProperty('--prog')
  }
  $('music-source').textContent=src.toUpperCase()
- $('music-ctx').textContent=localActive?(currentTrack.previewUrl?'Playing preview':'Chill synth'):demo?'Demo preview':isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):(pendingAutoplay?'Tap to play':'Standby')
+ $('music-ctx').textContent=localActive?(currentTrack.previewUrl?'Playing preview':'Chill synth'):isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):demo?'Demo preview':(pendingAutoplay?'Tap anywhere to play':'Standby')
  $('music-title').textContent=info.track||('Listening on '+src)
  $('music-play').innerHTML=icon(audioPlaying?'pause':'play')+(audioPlaying?'Pause':'Play')
  $('music-play').setAttribute('aria-pressed',String(audioPlaying))
@@ -922,7 +932,7 @@ $('music-next').innerHTML=icon('skip')
 $('music-browse').insertAdjacentHTML('afterbegin',icon('search'))
 $('music-browse').onclick=()=>{
  drawerOpen=!drawerOpen
- if(drawerOpen&&musicList.length<=3&&activeCat!=='Focus Synth')loadMusicQuery('',activeCat)
+ if(drawerOpen&&musicList.length<=4&&activeCat!=='Focus Synth')loadMusicQuery('',activeCat)
  else drawMusicDrawer()
 }
 $('music-search-form').onsubmit=e=>{
@@ -939,26 +949,22 @@ $('music-next').onclick=()=>{pendingAutoplay=false;nextTrack();if(drawerOpen)dra
 const onFirstGesture=e=>{
  if(!pendingAutoplay)return
  if(e.target&&e.target.closest&&e.target.closest('#music-play,#music-next,.track-play')){pendingAutoplay=false;return}
- startTrack(currentTrack,false)
+ startTrack(currentTrack||defaultTrack,false)
 }
+document.addEventListener('pointerdown',onFirstGesture,{capture:true})
+document.addEventListener('touchstart',onFirstGesture,{capture:true})
 document.addEventListener('click',onFirstGesture,{capture:true})
 document.addEventListener('keydown',onFirstGesture,{capture:true})
 ;(async function initAutoplay(){
- const pool=musicCategories.filter(c=>c.query)
- const pick=pool[Math.floor(Math.random()*pool.length)]
- activeCat=pick.id
+ startTrack(defaultTrack,true)
  await loadMusicQuery('',activeCat)
- const waitReady=()=>new Promise(r=>{
-  if(!profileId||state)return r()
-  const t=setInterval(()=>{if(state){clearInterval(t);r()}},100)
-  setTimeout(()=>{clearInterval(t);r()},3000)
- })
- await waitReady()
- const hasLive=Boolean(state?.active&&(state.music?.playing||state.records?.[state.records.length-1]?.category==='Listening'))
- if(hasLive)return
- const list=musicList.length?musicList:ambientTracks
- const chosen=list[Math.floor(Math.random()*list.length)]
- startTrack(chosen,true)
+ if(musicList.length&&musicList[0].id!==defaultTrack.id&&!musicList.some(t=>t.id===defaultTrack.id)){
+  musicList=[defaultTrack,...musicList]
+ }else{
+  const found=musicList.find(t=>t.id===defaultTrack.id)
+  if(found){defaultTrack.previewUrl=found.previewUrl;defaultTrack.art=found.art}
+ }
+ if(drawerOpen)drawMusicDrawer()
 })()
 $('share').onclick=async()=>{
  if(standalone){$('note').textContent='Start the server to share a link.';return}
