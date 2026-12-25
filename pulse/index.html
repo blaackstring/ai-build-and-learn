@@ -710,7 +710,7 @@ const musicCategories=[
  {id:'Punjabi',label:'Punjabi',query:'Punjabi hits AP Dhillon Diljit'},
  {id:'Focus Synth',label:'Focus Synth',query:''}
 ]
-let audioCtx=null,audioTimer=null,audioPlaying=false,trackIndex=0,stepIndex=0
+let audioCtx=null,audioTimer=null,audioPlaying=false,trackIndex=0,stepIndex=0,pendingAutoplay=false
 let activeCat='Bollywood',musicList=[...ambientTracks],currentTrack=null,drawerOpen=false,searchLoading=false,searchError=''
 const playerAudio=new Audio()
 playerAudio.crossOrigin='anonymous'
@@ -741,15 +741,20 @@ function playChordStep(){
  }
  stepIndex++
 }
-function startTrack(track){
+function startTrack(track,fromAutoplay=false){
  stopAudio()
+ pendingAutoplay=false
  if(track)currentTrack=track
- else if(!currentTrack)currentTrack=musicList[0]||ambientTracks[0]
+ else if(!currentTrack)currentTrack=musicList[Math.floor(Math.random()*musicList.length)]||ambientTracks[0]
  if(currentTrack.previewUrl){
   playerAudio.src=currentTrack.previewUrl
   playerAudio.currentTime=0
   audioPlaying=true
-  playerAudio.play().catch(()=>{audioPlaying=false;render()})
+  playerAudio.play().catch(()=>{
+   audioPlaying=false
+   if(fromAutoplay)pendingAutoplay=true
+   render()
+  })
   render()
   if(drawerOpen)drawMusicDrawer()
   return
@@ -759,6 +764,19 @@ function startTrack(track){
  audioCtx=new AC()
  audioPlaying=true
  stepIndex=0
+ if(audioCtx.state==='suspended'){
+  audioCtx.resume().then(()=>{
+   if(audioCtx&&audioCtx.state==='running'){playChordStep()}
+  }).catch(()=>{})
+  if(fromAutoplay){
+   audioPlaying=false
+   pendingAutoplay=true
+   stopAudio()
+   pendingAutoplay=true
+   render()
+   return
+  }
+ }
  playChordStep()
  audioTimer=setInterval(playChordStep,(currentTrack.tempo||620))
  render()
@@ -869,7 +887,7 @@ function renderMusic(demo,active,first){
   $('music-bar').style.removeProperty('--prog')
  }
  $('music-source').textContent=src.toUpperCase()
- $('music-ctx').textContent=localActive?(currentTrack.previewUrl?'Playing preview':'Chill synth'):demo?'Demo preview':isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):'Standby'
+ $('music-ctx').textContent=localActive?(currentTrack.previewUrl?'Playing preview':'Chill synth'):demo?'Demo preview':isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):(pendingAutoplay?'Tap to play':'Standby')
  $('music-title').textContent=info.track||('Listening on '+src)
  $('music-play').innerHTML=icon(audioPlaying?'pause':'play')+(audioPlaying?'Pause':'Play')
  $('music-play').setAttribute('aria-pressed',String(audioPlaying))
@@ -910,10 +928,35 @@ $('music-search-form').onsubmit=e=>{
  if(q){activeCat='';loadMusicQuery(q)}
 }
 $('music-play').onclick=()=>{
+ pendingAutoplay=false
  if(audioPlaying){stopAudio();render()}else startTrack()
  if(drawerOpen)drawMusicDrawer()
 }
-$('music-next').onclick=()=>{nextTrack();if(drawerOpen)drawMusicDrawer()}
+$('music-next').onclick=()=>{pendingAutoplay=false;nextTrack();if(drawerOpen)drawMusicDrawer()}
+const onFirstGesture=e=>{
+ if(!pendingAutoplay)return
+ if(e.target&&e.target.closest&&e.target.closest('#music-play,#music-next,.track-play')){pendingAutoplay=false;return}
+ startTrack(currentTrack,false)
+}
+document.addEventListener('click',onFirstGesture,{capture:true})
+document.addEventListener('keydown',onFirstGesture,{capture:true})
+;(async function initAutoplay(){
+ const pool=musicCategories.filter(c=>c.query)
+ const pick=pool[Math.floor(Math.random()*pool.length)]
+ activeCat=pick.id
+ await loadMusicQuery('',activeCat)
+ const waitReady=()=>new Promise(r=>{
+  if(!profileId||state)return r()
+  const t=setInterval(()=>{if(state){clearInterval(t);r()}},100)
+  setTimeout(()=>{clearInterval(t);r()},3000)
+ })
+ await waitReady()
+ const hasLive=Boolean(state?.active&&(state.music?.playing||state.records?.[state.records.length-1]?.category==='Listening'))
+ if(hasLive)return
+ const list=musicList.length?musicList:ambientTracks
+ const chosen=list[Math.floor(Math.random()*list.length)]
+ startTrack(chosen,true)
+})()
 $('share').onclick=async()=>{
  if(standalone){$('note').textContent='Start the server to share a link.';return}
  try{
