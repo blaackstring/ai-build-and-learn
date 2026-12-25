@@ -671,8 +671,11 @@ function connect(){
    setTitle('Offline')
    $('meta').textContent='Check the link or return to Pulse home.'
    $('edit').hidden=true;$('ai').hidden=true
+   clearTimeout(retryTimer)
+   retryTimer=setTimeout(connect,5000)
    return
   }
+  invalid=false;controls()
   connected=true;state={...data,at:Date.now()};render()
  }
  ws.onclose=()=>{

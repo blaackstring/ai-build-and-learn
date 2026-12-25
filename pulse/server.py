@@ -148,8 +148,10 @@ def authorize(conn, value, expected=None):
                             break
                     except Exception:
                         pass
-            if not pid and len(body) >= 8 and hmac.compare_digest(sig, sign_payload(secret, body)):
-                pid = body
+            if not pid and len(body) >= 8:
+                expected_sig = hmac.new(secret.encode(), body.encode(), hashlib.sha256).hexdigest()
+                if len(sig) in (20, 24) and hmac.compare_digest(sig, expected_sig[:len(sig)]):
+                    pid = body
             if pid and (expected is None or expected == pid):
                 conn.execute("INSERT OR IGNORE INTO profiles(id,name,key_hash) VALUES(?,?,?)", (pid, restored_name, digest(raw_token)))
                 row = conn.execute("SELECT * FROM profiles WHERE id=?", (pid,)).fetchone()
