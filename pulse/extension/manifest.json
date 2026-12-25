@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Pulse for Chrome",
+  "version": "1.2.0",
+  "description": "Share only your active tab category and music status with Pulse Desktop. Classification stays on this computer.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Pulse · Chrome activity"
+  },
+  "incognito": "not_allowed",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.youtube.com/*"
+      ],
+      "js": [
+        "youtube.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://open.spotify.com/*"
+      ],
+      "js": [
+        "spotify.js"
+      ]
+    }
+  ]
+}

@@ -23,7 +23,7 @@ if frontend:
     app.add_middleware(CORSMiddleware, allow_origins=[frontend], allow_methods=["POST", "GET"],
                        allow_headers=["Authorization", "Content-Type"])
 
-activities = ["Coding", "Studying", "Browsing", "Designing", "Meeting", "Gaming", "Other", "Away"]
+activities = ["Coding", "Studying", "Browsing", "Designing", "Meeting", "Gaming", "Listening", "Watching", "Other", "Away"]
 listeners = {}
 max_profiles = int(os.getenv("PULSE_MAX_PROFILES", "1000"))
 signup_times = {}
@@ -46,8 +46,11 @@ def init_db():
         conn.execute("""CREATE TABLE IF NOT EXISTS profiles (
             id TEXT PRIMARY KEY, name TEXT NOT NULL, key_hash TEXT UNIQUE NOT NULL,
             records TEXT NOT NULL DEFAULT '[]', expires REAL NOT NULL DEFAULT 0,
-            manual INTEGER NOT NULL DEFAULT 0
+            manual INTEGER NOT NULL DEFAULT 0, music TEXT NOT NULL DEFAULT '{}'
         )""")
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(profiles)").fetchall()}
+        if "music" not in cols:
+            conn.execute("ALTER TABLE profiles ADD COLUMN music TEXT NOT NULL DEFAULT '{}'")
         # Optional backward compatibility for existing deployments with PULSE_KEY.
         legacy = os.getenv("PULSE_KEY")
         if legacy:
@@ -99,15 +102,39 @@ def authorize(conn, value, expected=None):
         raise HTTPException(403, "Check your pairing key for this profile")
     return row
 
+def sanitize_music(raw, category, app_name=""):
+    if category == "Away":
+        return {}
+    if isinstance(raw, dict) and raw.get("playing"):
+        source = raw.get("source", "")
+        track = raw.get("track", "")
+        if not isinstance(source, str) or len(source) > 32 or any(
+            not (c.isalnum() or c in " ._()+-") for c in source
+        ):
+            raise HTTPException(422, "Invalid music source")
+        if not isinstance(track, str) or len(track) > 100 or any(ord(c) < 32 or ord(c) == 127 for c in track):
+            raise HTTPException(422, "Invalid track name")
+        source = source.strip() or ("Spotify" if "spotify" in app_name.lower() else "Music")
+        track = " ".join(track.split())
+        out = {"playing": True, "source": source}
+        if track:
+            out["track"] = track
+        return out
+    if category == "Listening":
+        return {"playing": True, "source": app_name or "Music"}
+    return {}
+
 def snapshot(row):
     now = time.time()
     records = [s for s in json.loads(row["records"]) if s["end"] > now-86400]
     active = row["expires"] > now and bool(records)
     if active:
         records[-1]["end"] = min(now, row["expires"])
+    raw_music = row["music"] if "music" in row.keys() else "{}"
+    music = json.loads(raw_music or "{}") if active else {}
     return dict(id=row["id"], name=row["name"], records=records, active=active,
                 manual=bool(row["manual"]) and active, now=now, expires=row["expires"],
-                ai=bool(os.getenv("AI_MODEL")))
+                music=music, ai=bool(os.getenv("AI_MODEL")))
 
 def notify(public_id):
     for event in listeners.get(public_id, ()):
@@ -186,25 +213,35 @@ async def update(data: dict, authorization: str = Header("")):
         sessions = [s for s in sessions if s["end"] > now-86400]
         category = data.get("category")
         auto = data.get("auto") is True
+        app_name = data.get("app", "") if auto and category != "Away" else ""
+        if not isinstance(app_name, str) or len(app_name)>40 or any(
+            not (c.isalnum() or c in " ._()+-") for c in app_name
+        ):
+            raise HTTPException(422, "Invalid app name")
+        app_name = app_name.strip()
         if auto and manual and expires > now:
             return {"override": True}
+        music = {}
         if category == "Resume" and not auto:
             if manual and sessions:
                 expires = min(expires, now)
                 sessions[-1]["end"] = expires
             manual = False
         elif category in activities:
-            if not sessions or now >= expires or sessions[-1]["category"] != category or manual == auto:
+            music = sanitize_music(data.get("music"), category, app_name)
+            if not sessions or now >= expires or sessions[-1]["category"] != category or manual == auto or sessions[-1].get("app", "") != app_name:
                 if sessions:
                     sessions[-1]["end"] = min(now, sessions[-1]["end"])
                 sessions.append(dict(category=category, start=now, source="Windows" if auto else "Manual"))
+                if app_name:
+                    sessions[-1]["app"] = app_name
             manual = not auto
             expires = now+(20 if auto else 1800)
             sessions[-1]["end"] = expires
         else:
             raise HTTPException(422, "Unknown activity")
-        conn.execute("UPDATE profiles SET records=?,expires=?,manual=? WHERE id=?",
-                     (json.dumps(sessions[-2000:]), expires, int(manual), public_id))
+        conn.execute("UPDATE profiles SET records=?,expires=?,manual=?,music=? WHERE id=?",
+                     (json.dumps(sessions[-2000:]), expires, int(manual), json.dumps(music), public_id))
     notify(public_id)
     return {"ok": True, "id": public_id}
 

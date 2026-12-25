@@ -1,0 +1,12 @@
+Pulse for Windows + Chrome
+
+1. Extract the ZIP to a permanent folder. Run Pulse.exe (unsigned Windows .NET Framework app).
+2. Click Open profile. Create a profile or use your own existing one at https://pulse-blaackstring.vercel.app/. Keep its private key safe. Paste it into Pulse Desktop and press Start sharing. Remember is optional and uses Windows DPAPI. Uncheck it to clear the saved copy.
+3. Chrome: open chrome://extensions, enable Developer mode, choose Load unpacked and select the extension folder containing manifest.json. Keep this folder in place.
+4. Copy the Chrome code from the running desktop app. Click Pulse for Chrome in Extensions, paste this local code and click Connect and share. Never enter your profile key into the extension.
+5. Reload YouTube after installing. Tick Share app names and YouTube status publicly to include app names in public history. Unticking stops future sharing but does not erase previous entries. Open github.com in the foreground for 10 seconds. Check the public profile on a second device for Coding. A normal YouTube video counts as Browsing. Some tutorials, gaming and programming videos are classified by title keywords.
+6. Minimize to tray while sharing. Double-click the tray icon to reopen. Pause or close Desktop to stop; latest automatic status expires after about 20 seconds. Manual website overrides last 30 minutes. Do not run tracker.ps1 simultaneously.
+7. Restart the app manually after reboot. Without Remember, reconnect the extension using the new Chrome code. Disconnect the extension to forget the local code. Remove the extension from chrome://extensions and uncheck Remember before deleting the desktop files.
+
+Anyone with your public link can see categories and recent history. Chrome uses active tab URL and title locally, skips incognito, and reports categories and YouTube playback state via loopback port 38675. The extension stores the local code until disconnected. Use a single Chrome profile. When disconnected, Chrome is generic Browsing. Five idle minutes become Away except while the extension detects foreground YouTube playback. No screenshots, keystrokes or full history. Activity recognition is approximate. Free backend storage may reset.
+

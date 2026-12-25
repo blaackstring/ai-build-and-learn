@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pulse for Chrome</title>
+<style>
+*{box-sizing:border-box}body{background:#151320;color:#faf8ff;font:14px/1.5 "Segoe UI",sans-serif;margin:0;padding:22px;width:340px}
+h1{margin:0;font-size:25px;letter-spacing:-1px}p{color:#c4bfd4}label{display:block;font-weight:600}
+input,button{display:block;width:100%;border-radius:9px;padding:12px;border:1px solid #524967;margin-top:10px;background:#252136;color:white}
+button{background:#c5afff;color:#211636;font-weight:700;cursor:pointer}button:disabled{opacity:.6}
+output{display:block;color:#82e8cc;margin-top:12px}a{color:#ccbaff} [hidden]{display:none}
+</style>
+<h1>Pulse for Chrome</h1>
+<p>Classify active websites, Spotify, and YouTube categories locally. Pulse Desktop receives the category and playback state. Enable app names in Desktop to share these details publicly.</p>
+<form><label id="field">Chrome code from Pulse Desktop<input required placeholder="24-character desktop code" autocomplete="off" maxlength="24" pattern="[A-Fa-f0-9]{24}"></label>
+<button>Connect and share</button></form>
+<output role="status"></output>
+<p>Disconnect to forget this code. Desktop can still report generic Browsing. Pause desktop to stop all updates.</p>
+<a href="https://pulse-blaackstring.vercel.app/" target="_blank" rel="noopener">Open Pulse</a>
+<script src="popup.js"></script>

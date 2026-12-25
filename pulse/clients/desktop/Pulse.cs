@@ -19,7 +19,7 @@ class Pulse : Form {
  const string Api="https://pulse-blaackstring.onrender.com", PublicSite="https://pulse-blaackstring.vercel.app";
  static readonly string Folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PulseActivity");
  static readonly string FileName=Path.Combine(Folder,"pair.dat");
- static readonly string[] Categories={"Coding","Studying","Designing","Browsing","Gaming","Meeting","Away","Other"};
+ static readonly string[] Categories={"Coding","Studying","Designing","Browsing","Listening","Watching","Gaming","Meeting","Away","Other"};
  static readonly HttpClient Client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(85)};
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
@@ -36,12 +36,17 @@ class Pulse : Form {
  TcpListener listener;
  string category="",profileId="";
  DateTime received;
- string youtube="",appName="";
+ string youtube="",appName="",musicState="",musicSource="",musicTrack="";
+ DateTime musicReceived;
  static string Friendly(string name){
   switch(name.ToLowerInvariant()){
    case "code":return "VS Code";
    case "msedge":return "Microsoft Edge";
    case "chrome":return "Chrome";
+   case "spotify":return "Spotify";
+   case "vlc":return "VLC";
+   case "mpv":return "MPV";
+   case "discord":return "Discord";
    case "idea64":return "IntelliJ IDEA";
    case "devenv":return "Visual Studio";
    case "windowsterminal":return "Windows Terminal";
@@ -66,11 +71,31 @@ class Pulse : Form {
    case "chrome":case "msedge":case "brave":case "firefox":case "opera":return "Browsing";
    case "acrord32":case "acrobat":case "onenote":case "obsidian":case "sumatrapdf":return "Studying";
    case "figma":case "photoshop":case "illustrator":case "blender":return "Designing";
+   case "spotify":case "applemusic":case "itunes":case "foobar2000":case "musicbee":case "aimp":return "Listening";
+   case "vlc":case "mpv":case "potplayermini64":return "Watching";
    case "teams":case "ms-teams":case "zoom":return "Meeting";
    case "steam":case "minecraft":case "robloxplayerbeta":return "Gaming";
    case "lockapp":case "logonui":return "Away";
    default:return "Other";
   }
+ }
+ static bool SpotifyDesktopPlaying(out string track){
+  track="";
+  try{
+   foreach(var p in Process.GetProcessesByName("Spotify")){
+    using(p){
+     var title=(p.MainWindowTitle??"").Trim();
+     if(title==""||title.Equals("Spotify",StringComparison.OrdinalIgnoreCase)||
+        title.Equals("Spotify Free",StringComparison.OrdinalIgnoreCase)||
+        title.Equals("Spotify Premium",StringComparison.OrdinalIgnoreCase)||
+        title.Equals("AngleHiddenWindow",StringComparison.OrdinalIgnoreCase)||
+        title.Equals("Default IME",StringComparison.OrdinalIgnoreCase))continue;
+     track=title.Length>96?title.Substring(0,96):title;
+     return true;
+    }
+   }
+  }catch{}
+  return false;
  }
  string Current(){
   var input=new Input{size=8};
@@ -83,9 +108,14 @@ class Pulse : Form {
    using(var process=Process.GetProcessById(pid)){
     var name=process.ProcessName;
     bool chrome=name.Equals("chrome",StringComparison.OrdinalIgnoreCase)&&DateTime.UtcNow-received<TimeSpan.FromSeconds(12)&&category!="";
-    if(idle && !(chrome && youtube=="Watching"))return "Away";
+    bool mediaActive=chrome&&(youtube=="Watching"||youtube=="Listening");
+    if(idle && !mediaActive)return "Away";
     var result=chrome?category:AppCategory(name);
-    if(details.Checked && result!="Away")appName=chrome&&youtube!=""?youtube+" YouTube":Friendly(name);
+    if(details.Checked && result!="Away"){
+     if(chrome&&youtube!="")appName=youtube=="Listening"&&musicSource!=""?musicSource:youtube+" YouTube";
+     else if(chrome&&result=="Listening"&&musicSource!="")appName=musicSource;
+     else appName=Friendly(name);
+    }
     return result;
    }
   }catch{return "Other";}
@@ -117,7 +147,7 @@ class Pulse : Form {
   var copy=new Button();Add(copy,"Copy",352,387,96,36,10);
   copy.Click+=(s,e)=>{try{Clipboard.SetText(code.Text);browser.Text="Copied. Paste this code into the Pulse extension.";}catch{code.SelectAll();code.Focus();}};
   Add(browser,"Optional. Connect Chrome after starting desktop sharing.",28,435,420,48,10);
-  Add(details,"Share app names and YouTube status publicly",28,486,425,36,10);
+  Add(details,"Share app names, YouTube & Spotify status publicly",28,486,425,36,10);
   try{
    if(File.Exists(FileName)){
     var data=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(FileName),null,DataProtectionScope.CurrentUser)).Split('\n');
@@ -144,7 +174,7 @@ class Pulse : Form {
  void Stop(string message){
   timer.Stop();if(session!=null){session.Cancel();session.Dispose();session=null;}
   if(listener!=null){listener.Stop();listener=null;}
-  category="";busy=false;toggle.Text="Start sharing";key.Enabled=remember.Enabled=true;
+  category="";busy=false;musicState="";musicSource="";musicTrack="";toggle.Text="Start sharing";key.Enabled=remember.Enabled=true;
   status.Text=message;tray.Text="Pulse | Sharing off";browser.Text="Chrome connection off";
  }
  async Task<Dictionary<string,object>> Post(string path,string json,CancellationToken ct){
@@ -180,7 +210,18 @@ class Pulse : Form {
   try{
    var value=Current();
    browser.Text=DateTime.UtcNow-received<TimeSpan.FromSeconds(12)?"Chrome connected":"Waiting for Chrome (optional)";
-   var payload=new JavaScriptSerializer().Serialize(new {auto=true,category=value,app=appName});
+   object musicPayload=null;
+   if(value!="Away"){
+    string desktopTrack;
+    if(SpotifyDesktopPlaying(out desktopTrack)){
+     musicPayload=new {playing=true,source="Spotify",track=details.Checked?desktopTrack:""};
+    }else if(DateTime.UtcNow-musicReceived<TimeSpan.FromSeconds(12)&&musicState=="Playing"){
+     musicPayload=new {playing=true,source=musicSource!=""?musicSource:"Music",track=details.Checked?musicTrack:""};
+    }else if(value=="Listening"){
+     musicPayload=new {playing=true,source=appName!=""?appName:"Music",track=""};
+    }
+   }
+   var payload=new JavaScriptSerializer().Serialize(new {auto=true,category=value,app=appName,music=musicPayload});
    var result=await Post("/status",payload,ct);
    if(ct.IsCancellationRequested)return;
    status.Text=result.ContainsKey("override")?"Manual status active":"Sharing  ·  "+value+(appName==""?"":" / "+appName);
@@ -213,7 +254,19 @@ class Pulse : Form {
      ok=ok&&(cat=="Clear"||Array.IndexOf(Categories,cat)>=0);
      if(ok){
       youtube=Array.Exists(lines,x=>x.Equals("X-Pulse-YouTube: Watching",StringComparison.OrdinalIgnoreCase))?"Watching":
+       Array.Exists(lines,x=>x.Equals("X-Pulse-YouTube: Listening",StringComparison.OrdinalIgnoreCase))?"Listening":
        Array.Exists(lines,x=>x.Equals("X-Pulse-YouTube: Surfing",StringComparison.OrdinalIgnoreCase))?"Browsing":"";
+      var ms=Array.Find(lines,x=>x.StartsWith("X-Pulse-Music-State:",StringComparison.OrdinalIgnoreCase));
+      if(ms!=null&&ms.Substring(20).Trim().Equals("Playing",StringComparison.OrdinalIgnoreCase)){
+       var msrc=Array.Find(lines,x=>x.StartsWith("X-Pulse-Music-Source:",StringComparison.OrdinalIgnoreCase));
+       var mtrk=Array.Find(lines,x=>x.StartsWith("X-Pulse-Music-Track:",StringComparison.OrdinalIgnoreCase));
+       musicState="Playing";
+       musicSource=msrc!=null?msrc.Substring(21).Trim():"Music";
+       try{musicTrack=mtrk!=null?Uri.UnescapeDataString(mtrk.Substring(20).Trim()):"";}catch{musicTrack="";}
+       musicReceived=DateTime.UtcNow;
+      }else{
+       musicState="";musicSource="";musicTrack="";
+      }
       category=cat=="Clear"?"":cat;received=DateTime.UtcNow;}
      var reply=Encoding.ASCII.GetBytes("HTTP/1.1 "+(ok?"204 No Content":"403 Forbidden")+"\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
      await stream.WriteAsync(reply,0,reply.Length,deadline.Token);

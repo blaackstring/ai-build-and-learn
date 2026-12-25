@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Pulse for Chrome",
-  "version": "1.1.0",
-  "description": "Share only your active tab category with Pulse Desktop. Classification stays on this computer.",
+  "version": "1.2.0",
+  "description": "Share only your active tab category and music status with Pulse Desktop. Classification stays on this computer.",
   "permissions": [
     "tabs",
     "storage",
@@ -16,7 +16,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Pulse \u00b7 Chrome activity"
+    "default_title": "Pulse · Chrome activity"
   },
   "incognito": "not_allowed",
   "content_scripts": [
@@ -26,6 +26,14 @@
       ],
       "js": [
         "youtube.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://open.spotify.com/*"
+      ],
+      "js": [
+        "spotify.js"
       ]
     }
   ]

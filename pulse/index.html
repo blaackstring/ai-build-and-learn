@@ -14,6 +14,7 @@
  --control:#c5afff; --ink:#201536; --shadow:#09071133;
  --violet:#ba9bff; --mint:#64e0bc; --amber:#ffb275; --blue:#80b9ff;
  --pink:#fa91ac; --cyan:#6fcfe9; --lilac:#e983fd; --grey:#b8b5c6;
+ --spotify:#1ed760; --coral:#ff7b72;
  --mono:"Cascadia Mono",Consolas,"Liberation Mono",monospace;
 }
 :root.light{
@@ -23,6 +24,7 @@
  --control:#643cb7; --ink:white; --shadow:#3e27680a;
  --violet:#8451dc; --mint:#008167; --amber:#bc5c14; --blue:#336ed2;
  --pink:#c63878; --cyan:#147d9c; --lilac:#ac37b2; --grey:#6d687e;
+ --spotify:#159947; --coral:#c93b32;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -229,6 +231,63 @@ input::placeholder{opacity:1;color:var(--quiet)}
 }
 @media(prefers-reduced-motion:reduce){*,*:after{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.headline.pixel h1{position:static;clip-path:none;width:auto;height:auto;font-size:10vw}#lettering{display:none}}
+#app-name{display:block;color:#ffdfae;font-size:clamp(18px,2vw,25px);font-weight:650;overflow-wrap:anywhere;margin-top:5px}
+#app-name:empty{display:none}
+.entry .row,.session-name{min-width:0}
+.session-name small{display:block;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin:0;font-size:12px;justify-self:stretch}
+@media(max-width:640px){.entry:has(.session-name small){height:84px}}
+.music-banner{
+ --music-accent:var(--spotify);
+ position:relative;display:flex;align-items:center;gap:16px;
+ margin:18px 0 0;padding:16px 22px;border-radius:20px;overflow:hidden;
+ border:1px solid color-mix(in srgb,var(--music-accent) 34%,var(--line));
+ background:radial-gradient(circle at 6% 50%,color-mix(in srgb,var(--music-accent) 18%,transparent),transparent 46%),var(--surface);
+ box-shadow:0 8px 28px var(--shadow)
+}
+.music-banner[data-source*="YouTube"]{--music-accent:var(--coral)}
+.music-art{
+ width:50px;height:50px;border-radius:50%;flex-shrink:0;
+ display:grid;place-items:center;position:relative;color:var(--music-accent);
+ background:radial-gradient(circle at center,var(--bg) 0 26%,color-mix(in srgb,var(--music-accent) 22%,var(--surface)) 27% 100%);
+ border:1px solid color-mix(in srgb,var(--music-accent) 45%,transparent);
+ box-shadow:0 0 20px color-mix(in srgb,var(--music-accent) 22%,transparent)
+}
+.music-art svg{width:22px;height:22px}
+.music-banner.playing .music-art{animation:vinyl 9s linear infinite}
+@keyframes vinyl{to{transform:rotate(360deg)}}
+.music-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.music-eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:600 11px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--music-accent)}
+.music-dot{width:7px;height:7px;border-radius:50%;background:var(--music-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--music-accent) 18%,transparent)}
+.music-ctx{padding:2px 8px;border-radius:999px;background:var(--hover);color:var(--mid);font:500 11px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.music-title{font-size:16px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.music-bar{height:3px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:2px;max-width:420px}
+.music-bar span{display:block;height:100%;width:45%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--music-accent) 55%,transparent),var(--music-accent));animation:sweep 3.2s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateX(-15%);width:38%}to{transform:translateX(125%);width:48%}}
+.music-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.music-eq{display:flex;align-items:flex-end;height:18px;gap:2.5px;color:var(--music-accent);padding-right:4px}
+.music-eq i{width:2.5px;height:35%;border-radius:2px;background:currentColor;animation:eq .9s ease-in-out infinite alternate}
+.music-eq i:nth-child(2){height:92%;animation-delay:-.65s}
+.music-eq i:nth-child(3){height:58%;animation-delay:-.35s}
+.music-eq i:nth-child(4){height:82%;animation-delay:-.18s}
+.music-eq i:nth-child(5){height:44%;animation-delay:-.5s}
+@keyframes eq{to{transform:scaleY(.28)}}
+.music-banner:not(.playing) .music-eq i,.music-banner:not(.playing) .music-bar span{animation-play-state:paused}
+.music-btn{height:36px;padding:0 13px;border-radius:999px;font-size:13px;gap:6px;background:var(--music-accent);color:#09140d;border-color:transparent}
+.music-banner[data-source*="YouTube"] .music-btn{color:#fff}
+.music-btn:hover{filter:brightness(1.07);background:var(--music-accent);border-color:transparent}
+.music-skip{width:36px;height:36px;padding:0;border-radius:50%;color:var(--mid)}
+#music-fields{border-left:2px solid var(--spotify);padding-left:14px;margin:2px 0 14px}
+#music-fields label{font-size:13px;color:var(--mid)}
+#music-fields input,#music-fields select{height:40px;font-size:14px;margin:5px 0 12px}
+.check-row{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:13px;color:var(--mid);cursor:pointer}
+.check-row input{width:16px;height:16px;margin:0;accent-color:var(--spotify)}
+@media(max-width:680px){
+ .music-banner{padding:14px 16px;gap:12px;flex-wrap:wrap;margin-top:14px}
+ .music-art{width:44px;height:44px}
+ .music-title{font-size:15px}
+ .music-controls{width:100%;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line)}
+ .music-controls .music-btn{margin-left:auto}
+}
 </style>
 </head>
 <body>
@@ -252,9 +311,23 @@ input::placeholder{opacity:1;color:var(--quiet)}
     <h1 id="title" aria-live="polite">Offline</h1>
     <canvas id="lettering" aria-hidden="true" hidden></canvas>
    </div>
+   <div id="app-name" aria-live="polite"></div>
    <div class="meta" id="meta"></div>
   </div>
   <div id="clock" hidden></div>
+ </section>
+ <section class="music-banner" id="music-banner" aria-label="Now playing music" hidden>
+  <div class="music-art" id="music-art" aria-hidden="true"></div>
+  <div class="music-info">
+   <div class="music-eyebrow"><span class="music-dot"></span><span id="music-source">SPOTIFY</span><span class="music-ctx" id="music-ctx"></span></div>
+   <div class="music-title" id="music-title">Listening on Spotify</div>
+   <div class="music-bar" aria-hidden="true"><span></span></div>
+  </div>
+  <div class="music-controls">
+   <div class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+   <button type="button" class="music-btn" id="music-play" aria-pressed="false">Play chill</button>
+   <button type="button" class="music-skip" id="music-next" title="Next ambient track" aria-label="Next ambient track"></button>
+  </div>
  </section>
  <div class="grid">
   <article>
@@ -284,6 +357,11 @@ input::placeholder{opacity:1;color:var(--quiet)}
   <div class="row"><h2 id="dialog-title">Set your status</h2><button class="right plain" id="close">Close</button></div>
   <p>Set a status for 30 minutes. Choose Resume to return to Windows tracking.</p>
   <label>Activity<select id="choice"></select></label>
+  <label class="check-row"><input type="checkbox" id="with-music">Also share Spotify / music banner</label>
+  <div id="music-fields" hidden>
+   <label>Music platform<select id="music-source-input"><option value="Spotify">Spotify</option><option value="YouTube Music">YouTube Music</option><option value="YouTube">YouTube</option></select></label>
+   <label>Track or vibe (optional)<input id="music-track-input" maxlength="96" placeholder="e.g. Blinding Lights - The Weeknd"></label>
+  </div>
   <label>Owner pairing key<input id="key" type="password" placeholder="Your private pairing key"></label>
   <button id="save" class="primary">Update status</button>
   <p id="msg" role="alert"></p>
@@ -291,7 +369,7 @@ input::placeholder{opacity:1;color:var(--quiet)}
  <dialog id="setup" aria-labelledby="setup-title">
   <div class="row"><h2 id="setup-title">Create your profile</h2><button class="right plain" id="setup-close">Close</button></div>
   <div id="setup-create">
-   <p>Choose a display name. Anyone with your link can see your activity and recent history.</p>
+   <p>Choose a display name. Anyone with your link can see your activity, shared app names and recent history.</p>
    <label>Display name<input id="display-name" maxlength="40" placeholder="e.g. Shahan" autocomplete="nickname"></label>
    <button class="primary" id="create">Create profile</button>
   </div>
@@ -321,6 +399,10 @@ const paths={
  Studying:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
  Browsing:'M2 12h20M12 2a10 10 0 1 1-.01 0M12 2q-9 10 0 20 9-10 0-20',
  Designing:'M3 20L7 9l12-6 2 2-6 12zM3 20l8-8',
+ Listening:'M4 13a8 8 0 0 1 16 0v5a2 2 0 0 1-2 2h-1.5a1.5 1.5 0 0 1-1.5-1.5v-4A1.5 1.5 0 0 1 16.5 13H20M4 13h3.5A1.5 1.5 0 0 1 9 14.5v4A1.5 1.5 0 0 1 7.5 20H6a2 2 0 0 1-2-2z',
+ Watching:'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm6 3.5v5l5-2.5z',
+ spotify:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.7.7 0 0 1-1 .2c-2.6-1.6-5.9-2-9.8-1.1a.7.7 0 1 1-.3-1.4c4.3-1 8-.6 10.9 1.2a.7.7 0 0 1 .2 1zm1.2-2.7a.9.9 0 0 1-1.2.3c-3-1.8-7.5-2.4-11.1-1.3a.9.9 0 1 1-.5-1.7c4.1-1.2 9.1-.6 12.5 1.5a.9.9 0 0 1 .3 1.2zm.1-2.8C14.3 8.8 8.3 8.6 4.9 9.6a1 1 0 1 1-.6-2c3.9-1.2 10.5-.9 14.6 1.5a1 1 0 0 1-1 1.8z',
+ play:'M7 5v14l12-7z',pause:'M7 5h3v14H7zm7 0h3v14h-3z',skip:'M5 5l9 7-9 7V5zm12 0v14',
  Away:'M3 7h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M7 2v2m5-2v2',
  Gaming:'M7 6h10q3 0 4 5l1 6q0 5-6-1H8q-6 6-6 1l1-6q1-5 4-5 M6 11h4M8 9v4m7-1h.1m2-2h.1',
  Meeting:'M3 5h13v14H3z M16 10l6-4v12l-6-4',
@@ -350,7 +432,7 @@ $('theme').onclick=()=>{
  setTheme(lightMode=!lightMode)
  try{localStorage.setItem('pulse-light',lightMode?'yes':'no')}catch{}
 }
-const colors={Coding:'violet',Studying:'mint',Browsing:'amber',Designing:'pink',Meeting:'cyan',Gaming:'lilac',Other:'grey',Away:'blue'}
+const colors={Coding:'violet',Studying:'mint',Browsing:'amber',Designing:'pink',Meeting:'cyan',Gaming:'lilac',Listening:'spotify',Watching:'coral',Other:'grey',Away:'blue'}
 for(const k of [...Object.keys(colors),'Resume'])$('choice').add(new Option(k,k))
 const standalone=location.protocol==='file:'
 let profileId=standalone?null:new URL(location.href).searchParams.get('u')
@@ -378,8 +460,9 @@ const time=t=>clockFormat.format(t*1000)
 const glyphs={
  C:'3e7fe3c0c0c0c0e37f3e',S:'7effc3c07e3f03c3ff7e',B:'fcfec3c3fefec3c3fefc',
  D:'f8fccec7c3c3c7cefcf8',M:'c3e7ffffdbdbc3c3c3c3',G:'3e7fe3c0cfcfc3e37f3e',
+ L:'c0c0c0c0c0c0c0c0fffe',W:'c3c3c3c3dbdbffffe7c3',
  O:'3c7ee7c3c3c3c3e77e3c',A:'183c66c3c3ffffc3c3c3',
- a:'00000078fc0c7cccc47c',d:'0c0c0c7cfcccccccfc7c',
+ a:'00000078fc0c7cccc47c',c:'00000078fcfcc0c0fc78',d:'0c0c0c7cfcccccccfc7c',
  e:'00000078ccfcfcc0fc78',f:'1c3c30fcfc3030303030',g:'0000007cfcccccfc7c0cf878',
  h:'c0c0c0f8fccccccccccc',i:'c0c000c0c0c0c0c0c0c0',l:'c0c0c0c0c0c0c0c0c0c0',
  m:'000000feffdbdbdbc3c3',n:'000000f8fccccccccccc',o:'00000078fcccccccfc78',
@@ -481,8 +564,8 @@ function render(){
  let rows=state.records.map(s=>({...s})).reverse()
  if(demo){
   let end=start
-  rows=['Coding','Studying','Browsing','Away','Coding','Studying','Browsing'].map((category,i)=>{
-   const s={category,end,start:end-[2543,3480,1080,720,5640,1620,1500][i],source:'Windows'}
+  rows=['Coding','Listening','Studying','Watching','Browsing','Away','Coding'].map((category,i)=>{
+   const s={category,end,start:end-[2543,1920,3480,1260,1080,720,4200][i],source:'Windows',app:category==='Listening'?'Spotify':category==='Watching'?'Watching YouTube':''}
    end=s.start
    return s
   })
@@ -494,11 +577,13 @@ function render(){
  const title=active&&first?first.category:'Offline'
  $('who').textContent=isDemo?'Current activity':(state.name||'Profile')+' is'
  setTitle(title)
+ $('app-name').textContent=active&&first?first.app||'':''
  $('title').classList.toggle('live',active)
  $('title').classList.toggle('long',title.length>7)
  $('clock').hidden=false
  $('clock').innerHTML=icon('Browsing')+time(now)+' IST'
  $('meta').innerHTML=active&&first?'<span>'+icon(first.source==='Manual'?'edit':'pc')+first.source+'</span><span>'+icon('time')+'<span class="timer" aria-label="Elapsed time">'+elapsed(Math.max(0,now-first.start))+'</span></span>':'Waiting for a status update'
+ renderMusic(demo,active,first)
  $('info').textContent=standalone?'Local preview · Try a different status above.':demo?'Create a profile to share your live status. No account needed.':state.manual?'Manual status · 30 minute override':'Public status · Times in IST'
  let total=0
  for(const s of rows){
@@ -516,8 +601,17 @@ function render(){
   const entries=sessions.slice(0,expanded?sessions.length:4).map(session=>{
   const {category:k,start,end,d}=session
   const current=session===first&&active
+  const label=document.createElement('span')
+  label.className='session-name'
+  label.textContent=k
+  if(session.app){
+   const app=document.createElement('small')
+   app.textContent=session.app
+   app.title=session.app
+   label.append(app)
+  }
   const wave=current?'<span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i></span>':''
-  return '<div class="entry"><div class="row"><span class="icon" style="--cat:var(--'+colors[k]+')">'+icon(k)+'</span>'+k+'</div><small>'+time(start)+' – '+(current?'Now':time(end))+'</small><b'+(current?' class="now"':'')+'>'+wave+dur(d)+'</b></div>'
+  return '<div class="entry"><div class="row"><span class="icon" style="--cat:var(--'+colors[k]+')">'+icon(k)+'</span>'+label.outerHTML+'</div><small>'+time(start)+' – '+(current?'Now':time(end))+'</small><b'+(current?' class="now"':'')+'>'+wave+dur(d)+'</b></div>'
  }).join('')||'<p class="empty">No activity yet. Connect your tracker or set a status to get started.</p>'
  if($('list').innerHTML!==entries)$('list').innerHTML=entries
 }
@@ -559,10 +653,69 @@ function activateProfile(id,key){
  setTitle('Offline')
  $('meta').textContent=''
  selected='';preview='';drawChart([],0);$('list').innerHTML='';$('more').hidden=true;$('filter').hidden=true
- $('clock').hidden=true;$('title').classList.remove('live');$('flag').style.removeProperty('--dot');$('note').textContent=''
+ $('clock').hidden=true;$('music-banner').hidden=true;stopAudio();$('title').classList.remove('live');$('flag').style.removeProperty('--dot');$('note').textContent=''
  $('key').value=key||''
  controls()
  connect()
+}
+const ambientTracks=[
+ {name:'Midnight Coding · Lo-Fi',notes:[220,261.63,329.63,392],bass:110,tempo:620},
+ {name:'Deep Focus · Ambient',notes:[196,246.94,293.66,369.99],bass:98,tempo:740},
+ {name:'Night Drive · Chill Synth',notes:[174.61,220,261.63,349.23],bass:87.31,tempo:560}
+]
+let audioCtx=null,audioTimer=null,audioPlaying=false,trackIndex=0,stepIndex=0
+function stopAudio(){
+ clearInterval(audioTimer);audioTimer=null;audioPlaying=false
+ if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
+}
+function playChordStep(){
+ if(!audioCtx||audioCtx.state!=='running')return
+ const preset=ambientTracks[trackIndex]
+ const now=audioCtx.currentTime
+ const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter()
+ osc.type='triangle'
+ osc.frequency.setValueAtTime(preset.notes[stepIndex%preset.notes.length],now)
+ filter.type='lowpass';filter.frequency.setValueAtTime(780,now)
+ gain.gain.setValueAtTime(0.001,now)
+ gain.gain.exponentialRampToValueAtTime(0.075,now+0.08)
+ gain.gain.exponentialRampToValueAtTime(0.001,now+preset.tempo/1000*0.95)
+ osc.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination)
+ osc.start(now);osc.stop(now+preset.tempo/1000)
+ if(stepIndex%4===0){
+  const b=audioCtx.createOscillator(),bg=audioCtx.createGain()
+  b.type='sine';b.frequency.setValueAtTime(preset.bass,now)
+  bg.gain.setValueAtTime(0.001,now);bg.gain.exponentialRampToValueAtTime(0.06,now+0.12)
+  bg.gain.exponentialRampToValueAtTime(0.001,now+preset.tempo/1000*3.2)
+  b.connect(bg);bg.connect(audioCtx.destination);b.start(now);b.stop(now+preset.tempo/1000*3.3)
+ }
+ stepIndex++
+}
+function startAudio(){
+ stopAudio()
+ const AC=window.AudioContext||window.webkitAudioContext
+ if(!AC)return
+ audioCtx=new AC()
+ audioPlaying=true
+ playChordStep()
+ audioTimer=setInterval(playChordStep,ambientTracks[trackIndex].tempo)
+}
+function renderMusic(demo,active,first){
+ const banner=$('music-banner')
+ const liveMusic=active?(state.music&&state.music.playing?state.music:(first?.category==='Listening'?{playing:true,source:first.app||'Music'}:null)):null
+ const info=demo?{playing:true,source:'Spotify',track:ambientTracks[trackIndex].name}:liveMusic
+ const visible=Boolean(info&&info.playing)
+ banner.hidden=!visible
+ if(!visible){if(audioPlaying)stopAudio();return}
+ const src=info.source||'Spotify'
+ banner.dataset.source=src
+ banner.classList.toggle('playing',Boolean(audioPlaying||(!demo&&active)))
+ $('music-art').innerHTML=src.toLowerCase().includes('spotify')?icon('spotify'):icon('Listening')
+ $('music-source').textContent=src.toUpperCase()
+ $('music-ctx').textContent=demo?'Demo preview':(first&&first.category!=='Listening'?'While '+first.category:'Live now')
+ $('music-title').textContent=info.track||('Listening on '+src)
+ $('music-play').innerHTML=icon(audioPlaying?'pause':'play')+(audioPlaying?'Pause':'Play chill')
+ $('music-play').setAttribute('aria-pressed',String(audioPlaying))
+ $('music-next').hidden=!demo&&!audioPlaying
 }
 window.addEventListener('popstate',()=>location.reload())
 controls()
@@ -578,7 +731,25 @@ if(!profileId){
 setInterval(render,1000)
 $('more').onclick=()=>{expanded=!expanded;render()}
 $('close').onclick=()=>$('panel').close()
-$('edit').onclick=()=>{$('msg').textContent='';$('panel').showModal()}
+const syncMusicFields=()=>{
+ const need=$('choice').value==='Listening'||$('with-music').checked
+ $('music-fields').hidden=!need
+ if($('choice').value==='Listening')$('with-music').checked=true
+}
+$('choice').onchange=syncMusicFields
+$('with-music').onchange=syncMusicFields
+$('edit').onclick=()=>{$('msg').textContent='';syncMusicFields();$('panel').showModal()}
+$('music-next').innerHTML=icon('skip')
+$('music-play').onclick=()=>{
+ if(audioPlaying)stopAudio();else startAudio()
+ render()
+}
+$('music-next').onclick=()=>{
+ trackIndex=(trackIndex+1)%ambientTracks.length
+ stepIndex=0
+ if(audioPlaying)startAudio()
+ render()
+}
 $('share').onclick=async()=>{
  if(standalone){$('note').textContent='Start the server to share a link.';return}
  try{
@@ -593,12 +764,14 @@ async function post(path,body){
 }
 $('save').onclick=async()=>{
  const category=$('choice').value
+ const useMusic=category==='Listening'||$('with-music').checked
+ const music=useMusic&&category!=='Away'&&category!=='Resume'?{playing:true,source:$('music-source-input').value,track:$('music-track-input').value.trim()}:null
  if(standalone){
   if(category==='Resume'){location.reload();return}
-  state={records:[{category,start:Date.now()/1000,source:'Preview'}],active:true,at:Date.now(),now:Date.now()/1000}
+  state={records:[{category,start:Date.now()/1000,source:'Preview'}],active:true,music:music||{},at:Date.now(),now:Date.now()/1000}
   $('panel').close();render();return
  }
- try{await post('/status',{category});$('panel').close();$('note').textContent=''}catch(e){$('msg').textContent=e.message}
+ try{await post('/status',{category,music});$('panel').close();$('note').textContent=''}catch(e){$('msg').textContent=e.message}
 }
 $('ai').onclick=async()=>{
  const n=$('note')
