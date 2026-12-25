@@ -52,14 +52,17 @@ with TemporaryDirectory() as temp:
         assert not client.get("/profiles/"+a["id"]).json()["active"]
         server.init_db()
         assert client.post("/pair",headers=auth(a)).json()["id"] == a["id"]
-        # Verify zero-DB persistence across simulated Render rebuilds (PULSE_SECRET & PULSE_ID/PULSE_KEY).
-        with patch.dict(os.environ, {"PULSE_SECRET": "test-render-secret", "PULSE_NAME": "Shahan"}):
-            signed = create("Signed User")
+        # Verify zero-DB multi-user persistence across simulated Render rebuilds (PULSE_SECRET & PULSE_ID/PULSE_KEY).
+        with patch.dict(os.environ, {"PULSE_SECRET": "test-render-secret", "PULSE_NAME": "Fallback"}):
+            u1 = create("Shahan")
+            u2 = create("Aisha Khan ???")
+            assert 26 <= len(u1["key"]) <= 106 and 26 <= len(u2["key"]) <= 106
             with server.database() as db:
-                db.execute("DELETE FROM profiles WHERE id=?", (signed["id"],))
-            assert client.post("/pair", headers=auth(signed)).json()["id"] == signed["id"]
-            assert client.post("/status", headers=auth(signed), json={"category": "Coding", "auto": True}).is_success
-            assert client.get("/profiles/" + signed["id"]).json()["records"][0]["category"] == "Coding"
+                db.execute("DELETE FROM profiles WHERE id IN (?,?)", (u1["id"], u2["id"]))
+            assert client.post("/pair", headers=auth(u1)).json() == {"id": u1["id"], "name": "Shahan"}
+            assert client.post("/pair", headers=auth(u2)).json() == {"id": u2["id"], "name": "Aisha Khan ???"}
+            assert client.post("/status", headers=auth(u1), json={"category": "Coding", "auto": True}).is_success
+            assert client.get("/profiles/" + u1["id"]).json()["records"][0]["category"] == "Coding"
         with patch.dict(os.environ, {"PULSE_KEY": "pulse_persistent_owner_key_123456", "PULSE_ID": "eSLe6dEwFMLNAQ8j", "PULSE_NAME": "Shahan"}):
             server.init_db()
             assert client.post("/pair", headers={"Authorization": "Bearer pulse_persistent_owner_key_123456"}).json()["id"] == "eSLe6dEwFMLNAQ8j"

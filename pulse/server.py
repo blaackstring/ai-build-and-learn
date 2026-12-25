@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -33,8 +34,22 @@ ai_times = {}
 def digest(key):
     return hashlib.sha256(key.encode()).hexdigest()
 
-def sign_id(secret, public_id):
-    return hmac.new(secret.encode(), public_id.encode(), hashlib.sha256).hexdigest()[:24]
+def sign_payload(secret, payload):
+    return hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()[:20]
+
+def encode_name(name):
+    raw = name.encode("utf-8")[:45]
+    while raw:
+        try:
+            raw.decode("utf-8")
+            break
+        except UnicodeDecodeError:
+            raw = raw[:-1]
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+def decode_name(b64):
+    pad = "=" * (-len(b64) % 4)
+    return base64.urlsafe_b64decode(b64 + pad).decode("utf-8")
 
 @contextmanager
 def database():
@@ -88,7 +103,11 @@ async def create_profile(data: ProfileInput, request: HTTPRequest):
         raise HTTPException(429, "Too many profiles created. Try again in a minute.")
     public_id = secrets.token_urlsafe(12)
     secret = os.getenv("PULSE_SECRET", "")
-    token = f"pulse_{public_id}_{sign_id(secret, public_id)}" if secret else "pulse_" + secrets.token_urlsafe(32)
+    if secret:
+        nb64 = encode_name(name)
+        token = f"pulse_{public_id}_{nb64}_{sign_payload(secret, f'{public_id}:{nb64}')}"
+    else:
+        token = "pulse_" + secrets.token_urlsafe(32)
     with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if conn.execute("SELECT COUNT(*) FROM profiles").fetchone()[0] >= max_profiles:
@@ -111,9 +130,27 @@ def authorize(conn, value, expected=None):
     if not row:
         secret = os.getenv("PULSE_SECRET", "")
         if secret and raw_token.startswith("pulse_") and "_" in raw_token[6:]:
-            pid, _, sig = raw_token[6:].rpartition("_")
-            if len(pid) >= 8 and hmac.compare_digest(sig, sign_id(secret, pid)) and (expected is None or expected == pid):
-                restored_name = os.getenv("PULSE_NAME", "Shahan").strip() or "Shahan"
+            body, _, sig = raw_token[6:].rpartition("_")
+            pid, restored_name = "", os.getenv("PULSE_NAME", "Shahan").strip() or "Shahan"
+            splits = []
+            if len(body) > 17 and body[16] == "_":
+                splits.append((body[:16], body[17:]))
+            if "_" in body:
+                a, _, b = body.rpartition("_")
+                if (a, b) not in splits:
+                    splits.append((a, b))
+            for cand_pid, cand_nb64 in splits:
+                if len(cand_pid) >= 8 and hmac.compare_digest(sig, sign_payload(secret, f"{cand_pid}:{cand_nb64}")):
+                    try:
+                        decoded = decode_name(cand_nb64).strip()
+                        if decoded:
+                            pid, restored_name = cand_pid, decoded[:40]
+                            break
+                    except Exception:
+                        pass
+            if not pid and len(body) >= 8 and hmac.compare_digest(sig, sign_payload(secret, body)):
+                pid = body
+            if pid and (expected is None or expected == pid):
                 conn.execute("INSERT OR IGNORE INTO profiles(id,name,key_hash) VALUES(?,?,?)", (pid, restored_name, digest(raw_token)))
                 row = conn.execute("SELECT * FROM profiles WHERE id=?", (pid,)).fetchone()
     if not row or (expected is not None and expected != row["id"]):
