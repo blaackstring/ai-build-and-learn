@@ -238,20 +238,22 @@ input::placeholder{opacity:1;color:var(--quiet)}
 @media(max-width:640px){.entry:has(.session-name small){height:84px}}
 .music-banner{
  --music-accent:var(--spotify);
- position:relative;display:flex;align-items:center;gap:16px;
+ position:relative;display:flex;flex-direction:column;gap:14px;
  margin:18px 0 0;padding:16px 22px;border-radius:20px;overflow:hidden;
  border:1px solid color-mix(in srgb,var(--music-accent) 34%,var(--line));
- background:radial-gradient(circle at 6% 50%,color-mix(in srgb,var(--music-accent) 18%,transparent),transparent 46%),var(--surface);
+ background:radial-gradient(circle at 6% 35%,color-mix(in srgb,var(--music-accent) 18%,transparent),transparent 46%),var(--surface);
  box-shadow:0 8px 28px var(--shadow)
 }
+.music-top{display:flex;align-items:center;gap:16px;width:100%;min-width:0}
 .music-banner[data-source*="YouTube"]{--music-accent:var(--coral)}
 .music-art{
- width:50px;height:50px;border-radius:50%;flex-shrink:0;
+ width:50px;height:50px;border-radius:50%;flex-shrink:0;overflow:hidden;
  display:grid;place-items:center;position:relative;color:var(--music-accent);
  background:radial-gradient(circle at center,var(--bg) 0 26%,color-mix(in srgb,var(--music-accent) 22%,var(--surface)) 27% 100%);
  border:1px solid color-mix(in srgb,var(--music-accent) 45%,transparent);
  box-shadow:0 0 20px color-mix(in srgb,var(--music-accent) 22%,transparent)
 }
+.music-art img{width:100%;height:100%;object-fit:cover;display:block}
 .music-art svg{width:22px;height:22px}
 .music-banner.playing .music-art{animation:vinyl 9s linear infinite}
 @keyframes vinyl{to{transform:rotate(360deg)}}
@@ -262,8 +264,9 @@ input::placeholder{opacity:1;color:var(--quiet)}
 .music-title{font-size:16px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .music-bar{height:3px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:2px;max-width:420px}
 .music-bar span{display:block;height:100%;width:45%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--music-accent) 55%,transparent),var(--music-accent));animation:sweep 3.2s ease-in-out infinite alternate}
+.music-bar.determinate span{animation:none;width:var(--prog,0%);transition:width .25s linear}
 @keyframes sweep{from{transform:translateX(-15%);width:38%}to{transform:translateX(125%);width:48%}}
-.music-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.music-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .music-eq{display:flex;align-items:flex-end;height:18px;gap:2.5px;color:var(--music-accent);padding-right:4px}
 .music-eq i{width:2.5px;height:35%;border-radius:2px;background:currentColor;animation:eq .9s ease-in-out infinite alternate}
 .music-eq i:nth-child(2){height:92%;animation-delay:-.65s}
@@ -271,22 +274,46 @@ input::placeholder{opacity:1;color:var(--quiet)}
 .music-eq i:nth-child(4){height:82%;animation-delay:-.18s}
 .music-eq i:nth-child(5){height:44%;animation-delay:-.5s}
 @keyframes eq{to{transform:scaleY(.28)}}
-.music-banner:not(.playing) .music-eq i,.music-banner:not(.playing) .music-bar span{animation-play-state:paused}
+.music-banner:not(.playing) .music-eq i,.music-banner:not(.playing) .music-bar:not(.determinate) span{animation-play-state:paused}
 .music-btn{height:36px;padding:0 13px;border-radius:999px;font-size:13px;gap:6px;background:var(--music-accent);color:#09140d;border-color:transparent}
 .music-banner[data-source*="YouTube"] .music-btn{color:#fff}
 .music-btn:hover{filter:brightness(1.07);background:var(--music-accent);border-color:transparent}
 .music-skip{width:36px;height:36px;padding:0;border-radius:50%;color:var(--mid)}
+.music-browse{height:36px;padding:0 12px;border-radius:999px;font-size:13px;gap:6px;color:var(--mid);background:var(--bg)}
+.music-drawer{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px;width:100%}
+.music-search{display:flex;gap:8px;width:100%}
+.music-search input{margin:0;height:38px;font-size:14px;flex:1;min-width:0}
+.music-search button{height:38px;padding:0 14px;border-radius:10px;flex-shrink:0}
+.music-cats{display:flex;flex-wrap:wrap;gap:6px}
+.music-cats button{height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:550;background:var(--bg);color:var(--mid)}
+.music-cats button[aria-pressed=true]{background:color-mix(in srgb,var(--music-accent) 20%,var(--surface));border-color:var(--music-accent);color:var(--text)}
+.music-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-height:260px;overflow-y:auto;padding-right:2px}
+.track-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-width:0}
+.track-card.active{border-color:var(--music-accent);background:color-mix(in srgb,var(--music-accent) 10%,var(--bg))}
+.track-thumb{width:40px;height:40px;border-radius:8px;flex-shrink:0;overflow:hidden;display:grid;place-items:center;background:var(--surface);color:var(--music-accent)}
+.track-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.track-meta{min-width:0;flex:1}
+.track-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-sub{font-size:12px;color:var(--quiet);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.track-play{width:32px;height:32px;padding:0;border-radius:50%}
+.track-ext{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--quiet);text-decoration:none}
+.track-ext:hover{color:var(--spotify);background:var(--hover)}
+.music-status{font-size:13px;color:var(--quiet);margin:2px 0}
 #music-fields{border-left:2px solid var(--spotify);padding-left:14px;margin:2px 0 14px}
 #music-fields label{font-size:13px;color:var(--mid)}
 #music-fields input,#music-fields select{height:40px;font-size:14px;margin:5px 0 12px}
 .check-row{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:13px;color:var(--mid);cursor:pointer}
 .check-row input{width:16px;height:16px;margin:0;accent-color:var(--spotify)}
 @media(max-width:680px){
- .music-banner{padding:14px 16px;gap:12px;flex-wrap:wrap;margin-top:14px}
+ .music-banner{padding:14px 16px;gap:12px;margin-top:14px}
+ .music-top{flex-wrap:wrap;gap:12px}
  .music-art{width:44px;height:44px}
  .music-title{font-size:15px}
- .music-controls{width:100%;justify-content:space-between;padding-top:10px;border-top:1px solid var(--line)}
- .music-controls .music-btn{margin-left:auto}
+ .music-controls{width:100%;justify-content:flex-end;padding-top:10px;border-top:1px solid var(--line)}
+ .music-eq{margin-right:auto}
+ .music-browse span{display:none}
+ .music-results{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -317,16 +344,27 @@ input::placeholder{opacity:1;color:var(--quiet)}
   <div id="clock" hidden></div>
  </section>
  <section class="music-banner" id="music-banner" aria-label="Now playing music" hidden>
-  <div class="music-art" id="music-art" aria-hidden="true"></div>
-  <div class="music-info">
-   <div class="music-eyebrow"><span class="music-dot"></span><span id="music-source">SPOTIFY</span><span class="music-ctx" id="music-ctx"></span></div>
-   <div class="music-title" id="music-title">Listening on Spotify</div>
-   <div class="music-bar" aria-hidden="true"><span></span></div>
+  <div class="music-top">
+   <div class="music-art" id="music-art" aria-hidden="true"></div>
+   <div class="music-info">
+    <div class="music-eyebrow"><span class="music-dot"></span><span id="music-source">SPOTIFY</span><span class="music-ctx" id="music-ctx"></span></div>
+    <div class="music-title" id="music-title">Listening on Spotify</div>
+    <div class="music-bar" id="music-bar" aria-hidden="true"><span></span></div>
+   </div>
+   <div class="music-controls">
+    <div class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <button type="button" class="music-browse" id="music-browse" aria-expanded="false" aria-controls="music-drawer"><span>Search</span></button>
+    <button type="button" class="music-btn" id="music-play" aria-pressed="false">Play chill</button>
+    <button type="button" class="music-skip" id="music-next" title="Next track" aria-label="Next track"></button>
+   </div>
   </div>
-  <div class="music-controls">
-   <div class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-   <button type="button" class="music-btn" id="music-play" aria-pressed="false">Play chill</button>
-   <button type="button" class="music-skip" id="music-next" title="Next ambient track" aria-label="Next ambient track"></button>
+  <div class="music-drawer" id="music-drawer" hidden>
+   <form class="music-search" id="music-search-form">
+    <input id="music-search-input" type="search" placeholder="Search any song or artist (e.g. Arijit Singh, Weeknd, Lofi)..." aria-label="Search songs">
+    <button type="submit" class="primary">Search</button>
+   </form>
+   <div class="music-cats" id="music-cats" role="group" aria-label="Music categories"></div>
+   <div class="music-results" id="music-results"></div>
   </div>
  </section>
  <div class="grid">
@@ -403,6 +441,7 @@ const paths={
  Watching:'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm6 3.5v5l5-2.5z',
  spotify:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.7.7 0 0 1-1 .2c-2.6-1.6-5.9-2-9.8-1.1a.7.7 0 1 1-.3-1.4c4.3-1 8-.6 10.9 1.2a.7.7 0 0 1 .2 1zm1.2-2.7a.9.9 0 0 1-1.2.3c-3-1.8-7.5-2.4-11.1-1.3a.9.9 0 1 1-.5-1.7c4.1-1.2 9.1-.6 12.5 1.5a.9.9 0 0 1 .3 1.2zm.1-2.8C14.3 8.8 8.3 8.6 4.9 9.6a1 1 0 1 1-.6-2c3.9-1.2 10.5-.9 14.6 1.5a1 1 0 0 1-1 1.8z',
  play:'M7 5v14l12-7z',pause:'M7 5h3v14H7zm7 0h3v14h-3z',skip:'M5 5l9 7-9 7V5zm12 0v14',
+ search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 5 5',
  Away:'M3 7h14v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h2a3 3 0 0 1 0 6h-2M7 2v2m5-2v2',
  Gaming:'M7 6h10q3 0 4 5l1 6q0 5-6-1H8q-6 6-6 1l1-6q1-5 4-5 M6 11h4M8 9v4m7-1h.1m2-2h.1',
  Meeting:'M3 5h13v14H3z M16 10l6-4v12l-6-4',
@@ -659,18 +698,30 @@ function activateProfile(id,key){
  connect()
 }
 const ambientTracks=[
- {name:'Midnight Coding · Lo-Fi',notes:[220,261.63,329.63,392],bass:110,tempo:620},
- {name:'Deep Focus · Ambient',notes:[196,246.94,293.66,369.99],bass:98,tempo:740},
- {name:'Night Drive · Chill Synth',notes:[174.61,220,261.63,349.23],bass:87.31,tempo:560}
+ {id:'synth-0',title:'Midnight Coding · Lo-Fi',artist:'Pulse Focus',genre:'Focus Synth',notes:[220,261.63,329.63,392],bass:110,tempo:620},
+ {id:'synth-1',title:'Deep Focus · Ambient',artist:'Pulse Focus',genre:'Focus Synth',notes:[196,246.94,293.66,369.99],bass:98,tempo:740},
+ {id:'synth-2',title:'Night Drive · Chill Synth',artist:'Pulse Focus',genre:'Focus Synth',notes:[174.61,220,261.63,349.23],bass:87.31,tempo:560}
+]
+const musicCategories=[
+ {id:'Bollywood',label:'Bollywood',query:'Bollywood hits Arijit Singh'},
+ {id:'Lo-Fi & Study',label:'Lo-Fi & Study',query:'lofi study beats chill'},
+ {id:'Pop',label:'Pop Hits',query:'top pop hits The Weeknd'},
+ {id:'Hip-Hop',label:'Hip-Hop',query:'hip hop rap hits'},
+ {id:'Punjabi',label:'Punjabi',query:'Punjabi hits AP Dhillon Diljit'},
+ {id:'Focus Synth',label:'Focus Synth',query:''}
 ]
 let audioCtx=null,audioTimer=null,audioPlaying=false,trackIndex=0,stepIndex=0
+let activeCat='Bollywood',musicList=[...ambientTracks],currentTrack=null,drawerOpen=false,searchLoading=false,searchError=''
+const playerAudio=new Audio()
+playerAudio.crossOrigin='anonymous'
 function stopAudio(){
  clearInterval(audioTimer);audioTimer=null;audioPlaying=false
+ playerAudio.pause()
  if(audioCtx){audioCtx.close().catch(()=>{});audioCtx=null}
 }
 function playChordStep(){
  if(!audioCtx||audioCtx.state!=='running')return
- const preset=ambientTracks[trackIndex]
+ const preset=currentTrack&&currentTrack.notes?currentTrack:ambientTracks[trackIndex%ambientTracks.length]
  const now=audioCtx.currentTime
  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter()
  osc.type='triangle'
@@ -690,31 +741,139 @@ function playChordStep(){
  }
  stepIndex++
 }
-function startAudio(){
+function startTrack(track){
  stopAudio()
+ if(track)currentTrack=track
+ else if(!currentTrack)currentTrack=musicList[0]||ambientTracks[0]
+ if(currentTrack.previewUrl){
+  playerAudio.src=currentTrack.previewUrl
+  playerAudio.currentTime=0
+  audioPlaying=true
+  playerAudio.play().catch(()=>{audioPlaying=false;render()})
+  render()
+  if(drawerOpen)drawMusicDrawer()
+  return
+ }
  const AC=window.AudioContext||window.webkitAudioContext
  if(!AC)return
  audioCtx=new AC()
  audioPlaying=true
+ stepIndex=0
  playChordStep()
- audioTimer=setInterval(playChordStep,ambientTracks[trackIndex].tempo)
+ audioTimer=setInterval(playChordStep,(currentTrack.tempo||620))
+ render()
+ if(drawerOpen)drawMusicDrawer()
+}
+function nextTrack(){
+ const list=musicList.length?musicList:ambientTracks
+ const idx=currentTrack?list.findIndex(t=>t.id===currentTrack.id):-1
+ const next=list[(idx+1)%list.length]
+ if(next.notes)trackIndex=ambientTracks.findIndex(t=>t.id===next.id)
+ startTrack(next)
+}
+playerAudio.onended=()=>nextTrack()
+playerAudio.ontimeupdate=()=>{
+ if(currentTrack?.previewUrl&&playerAudio.duration){
+  $('music-bar').classList.add('determinate')
+  $('music-bar').style.setProperty('--prog',(playerAudio.currentTime/playerAudio.duration*100).toFixed(1)+'%')
+ }
+}
+async function loadMusicQuery(term,catId){
+ if(catId)activeCat=catId
+ if(catId==='Focus Synth'||(!term&&activeCat==='Focus Synth')){
+  musicList=[...ambientTracks];searchError='';searchLoading=false;drawMusicDrawer();return
+ }
+ const q=(term||'').trim()||(musicCategories.find(c=>c.id===activeCat)?.query||'top hits')
+ searchLoading=true;searchError='';drawMusicDrawer()
+ try{
+  const res=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=music&entity=song&limit=12')
+  if(!res.ok)throw Error('Search unavailable')
+  const data=await res.json()
+  musicList=(data.results||[]).filter(r=>r.previewUrl).map(r=>({
+   id:String(r.trackId),
+   title:r.trackName,
+   artist:r.artistName,
+   genre:r.primaryGenreName||activeCat||'Music',
+   art:r.artworkUrl100,
+   previewUrl:r.previewUrl
+  }))
+  if(!musicList.length)searchError='No playable songs found. Try another search or Focus Synth.'
+ }catch{
+  musicList=[...ambientTracks]
+  searchError='Could not reach online catalog. Showing Focus Synth tracks.'
+ }finally{searchLoading=false;drawMusicDrawer()}
+}
+function drawMusicDrawer(){
+ $('music-drawer').hidden=!drawerOpen
+ $('music-browse').setAttribute('aria-expanded',String(drawerOpen))
+ $('music-cats').innerHTML=musicCategories.map(c=>'<button type="button" data-cat="'+c.id+'" aria-pressed="'+String(activeCat===c.id)+'">'+c.label+'</button>').join('')
+ for(const b of $('music-cats').children){
+  b.onclick=()=>{
+   activeCat=b.dataset.cat
+   $('music-search-input').value=''
+   loadMusicQuery('',activeCat)
+  }
+ }
+ const box=$('music-results')
+ if(searchLoading){box.innerHTML='<p class="music-status">Searching songs…</p>';return}
+ if(searchError&&!musicList.length){box.innerHTML='<p class="music-status">'+searchError+'</p>';return}
+ box.replaceChildren(...musicList.map(t=>{
+  const card=document.createElement('div')
+  const isThis=currentTrack?.id===t.id
+  card.className='track-card'+(isThis?' active':'')
+  const thumb=document.createElement('div')
+  thumb.className='track-thumb'
+  if(t.art){const img=document.createElement('img');img.src=t.art;img.alt='';thumb.append(img)}
+  else thumb.innerHTML=icon('Listening')
+  const meta=document.createElement('div')
+  meta.className='track-meta'
+  const n=document.createElement('div');n.className='track-name';n.textContent=t.title;n.title=t.title
+  const s=document.createElement('div');s.className='track-sub';s.textContent=t.artist+' · '+t.genre;s.title=s.textContent
+  meta.append(n,s)
+  const act=document.createElement('div');act.className='track-actions'
+  const btn=document.createElement('button');btn.type='button';btn.className='track-play'
+  btn.setAttribute('aria-label',(isThis&&audioPlaying?'Pause ':'Play ')+t.title)
+  btn.innerHTML=icon(isThis&&audioPlaying?'pause':'play')
+  btn.onclick=()=>{if(isThis&&audioPlaying){stopAudio();render()}else startTrack(t)}
+  const ext=document.createElement('a');ext.className='track-ext';ext.target='_blank';ext.rel='noopener'
+  ext.href='https://open.spotify.com/search/'+encodeURIComponent(t.title+' '+t.artist)
+  ext.title='Open in Spotify';ext.setAttribute('aria-label','Open '+t.title+' in Spotify')
+  ext.innerHTML=icon('spotify')
+  act.append(btn,ext)
+  card.append(thumb,meta,act)
+  return card
+ }))
 }
 function renderMusic(demo,active,first){
  const banner=$('music-banner')
  const liveMusic=active?(state.music&&state.music.playing?state.music:(first?.category==='Listening'?{playing:true,source:first.app||'Music'}:null)):null
  const isLive=Boolean(liveMusic&&liveMusic.playing)
- const info=demo?{playing:true,source:'Spotify',track:ambientTracks[trackIndex].name}:(isLive?liveMusic:{playing:false,source:'Spotify',track:audioPlaying?ambientTracks[trackIndex].name:'No live track · Play Spotify chill'})
+ const localActive=Boolean(audioPlaying&&currentTrack)
+ const info=localActive
+  ?{playing:true,source:currentTrack.genre||'Spotify',track:currentTrack.title+' — '+currentTrack.artist,art:currentTrack.art}
+  :demo?{playing:true,source:'Spotify',track:ambientTracks[trackIndex%ambientTracks.length].title}
+  :(isLive?liveMusic:{playing:false,source:'Spotify',track:'No live track · Search or play chill'})
  banner.hidden=false
  const src=info.source||'Spotify'
  banner.dataset.source=src
  banner.classList.toggle('playing',Boolean(audioPlaying||(!demo&&isLive)))
- $('music-art').innerHTML=src.toLowerCase().includes('spotify')?icon('spotify'):icon('Listening')
+ if(info.art){
+  const existing=$('music-art').querySelector('img')
+  if(!existing||existing.src!==info.art){$('music-art').innerHTML='';const img=document.createElement('img');img.src=info.art;img.alt='';$('music-art').append(img)}
+ }else{
+  const artHtml=src.toLowerCase().includes('spotify')?icon('spotify'):icon('Listening')
+  if($('music-art').innerHTML!==artHtml)$('music-art').innerHTML=artHtml
+ }
+ if(!localActive||!currentTrack?.previewUrl){
+  $('music-bar').classList.remove('determinate')
+  $('music-bar').style.removeProperty('--prog')
+ }
  $('music-source').textContent=src.toUpperCase()
- $('music-ctx').textContent=demo?'Demo preview':isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):(audioPlaying?'Chill radio':'Standby')
+ $('music-ctx').textContent=localActive?(currentTrack.previewUrl?'Playing preview':'Chill synth'):demo?'Demo preview':isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):'Standby'
  $('music-title').textContent=info.track||('Listening on '+src)
- $('music-play').innerHTML=icon(audioPlaying?'pause':'play')+(audioPlaying?'Pause':'Play chill')
+ $('music-play').innerHTML=icon(audioPlaying?'pause':'play')+(audioPlaying?'Pause':'Play')
  $('music-play').setAttribute('aria-pressed',String(audioPlaying))
- $('music-next').hidden=!demo&&!audioPlaying&&isLive
+ $('music-next').hidden=false
 }
 window.addEventListener('popstate',()=>location.reload())
 controls()
@@ -739,16 +898,22 @@ $('choice').onchange=syncMusicFields
 $('with-music').onchange=syncMusicFields
 $('edit').onclick=()=>{$('msg').textContent='';syncMusicFields();$('panel').showModal()}
 $('music-next').innerHTML=icon('skip')
+$('music-browse').insertAdjacentHTML('afterbegin',icon('search'))
+$('music-browse').onclick=()=>{
+ drawerOpen=!drawerOpen
+ if(drawerOpen&&musicList.length<=3&&activeCat!=='Focus Synth')loadMusicQuery('',activeCat)
+ else drawMusicDrawer()
+}
+$('music-search-form').onsubmit=e=>{
+ e.preventDefault()
+ const q=$('music-search-input').value.trim()
+ if(q){activeCat='';loadMusicQuery(q)}
+}
 $('music-play').onclick=()=>{
- if(audioPlaying)stopAudio();else startAudio()
- render()
+ if(audioPlaying){stopAudio();render()}else startTrack()
+ if(drawerOpen)drawMusicDrawer()
 }
-$('music-next').onclick=()=>{
- trackIndex=(trackIndex+1)%ambientTracks.length
- stepIndex=0
- if(audioPlaying)startAudio()
- render()
-}
+$('music-next').onclick=()=>{nextTrack();if(drawerOpen)drawMusicDrawer()}
 $('share').onclick=async()=>{
  if(standalone){$('note').textContent='Start the server to share a link.';return}
  try{
