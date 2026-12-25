@@ -702,20 +702,19 @@ function startAudio(){
 function renderMusic(demo,active,first){
  const banner=$('music-banner')
  const liveMusic=active?(state.music&&state.music.playing?state.music:(first?.category==='Listening'?{playing:true,source:first.app||'Music'}:null)):null
- const info=demo?{playing:true,source:'Spotify',track:ambientTracks[trackIndex].name}:liveMusic
- const visible=Boolean(info&&info.playing)
- banner.hidden=!visible
- if(!visible){if(audioPlaying)stopAudio();return}
+ const isLive=Boolean(liveMusic&&liveMusic.playing)
+ const info=demo?{playing:true,source:'Spotify',track:ambientTracks[trackIndex].name}:(isLive?liveMusic:{playing:false,source:'Spotify',track:audioPlaying?ambientTracks[trackIndex].name:'No live track · Play Spotify chill'})
+ banner.hidden=false
  const src=info.source||'Spotify'
  banner.dataset.source=src
- banner.classList.toggle('playing',Boolean(audioPlaying||(!demo&&active)))
+ banner.classList.toggle('playing',Boolean(audioPlaying||(!demo&&isLive)))
  $('music-art').innerHTML=src.toLowerCase().includes('spotify')?icon('spotify'):icon('Listening')
  $('music-source').textContent=src.toUpperCase()
- $('music-ctx').textContent=demo?'Demo preview':(first&&first.category!=='Listening'?'While '+first.category:'Live now')
+ $('music-ctx').textContent=demo?'Demo preview':isLive?(first&&first.category!=='Listening'?'While '+first.category:'Live now'):(audioPlaying?'Chill radio':'Standby')
  $('music-title').textContent=info.track||('Listening on '+src)
  $('music-play').innerHTML=icon(audioPlaying?'pause':'play')+(audioPlaying?'Pause':'Play chill')
  $('music-play').setAttribute('aria-pressed',String(audioPlaying))
- $('music-next').hidden=!demo&&!audioPlaying
+ $('music-next').hidden=!demo&&!audioPlaying&&isLive
 }
 window.addEventListener('popstate',()=>location.reload())
 controls()

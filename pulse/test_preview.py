@@ -121,7 +121,8 @@ with TemporaryDirectory() as temp:
             assert client.post("/status",headers=auth(a),json={"category":"Watching","auto":True,"app":"Watching YouTube"}).is_success
             page.reload()
             page.wait_for_selector("#title:text-is('Watching')")
-            assert page.is_hidden("#music-banner")
+            assert not page.is_hidden("#music-banner")
+            assert page.inner_text("#music-ctx")=="Standby"
             assert not errors, errors
             browser.close()
     print("PASS: isolated profiles, key ownership, sockets, expiration, override, database, self-service UI, Spotify/YouTube categories, music banner and mobile layout")
